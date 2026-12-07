@@ -6,7 +6,7 @@ timeline, plus their **goals**, **artifacts** (evidence), and **media**. It expo
 an [MCP](https://modelcontextprotocol.io) tool surface, so the same data is usable by web apps and by
 AI agents.
 
-Built with .NET 10 and [Marten](https://martendb.io) event sourcing on PostgreSQL.
+Built with .NET 11 and [Marten](https://martendb.io) event sourcing on PostgreSQL.
 
 - **Event-sourced** — engagements, projects, skills, goals, artifacts, and media are aggregates with a
   full event history; profiles, organizations, and identity are plain documents.
@@ -52,7 +52,7 @@ trusted network rather than the public internet.
 
 ### Prerequisites
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- [.NET 11 SDK](https://dotnet.microsoft.com/download)
 - Docker — for a local PostgreSQL and for the integration tests ([Testcontainers](https://testcontainers.com))
 
 ### Build & test

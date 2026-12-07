@@ -1,5 +1,5 @@
 # lupira-career-api — example Docker Compose definition.
-# Single .NET 10 service: REST + MCP at root over one Marten event store in Postgres (lupira_career). No filesystem state.
+# Single .NET 11 service: REST + MCP at root over one Marten event store in Postgres (lupira_career). No filesystem state.
 # The ${VAR:-default} hostnames/ports below are sample values — override them for your own environment.
 services:
   lupira-career-api:
