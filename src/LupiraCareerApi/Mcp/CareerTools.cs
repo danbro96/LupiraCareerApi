@@ -34,6 +34,54 @@ public sealed class CareerTools
     public static async Task<EngagementDto> CreateEngagement(EngagementService engagements, CurrentUser user, CreateEngagementRequest request) =>
         (await engagements.CreateAsync((await user.GetAsync()).Id, request)).Require();
 
+    [McpServerTool(Name = "update_engagement")]
+    [Description("Revise an engagement's summary, kind or location, or end it by giving an end date and optional " +
+        "reason. Only the fields given change. Titles and skill links are not edited here: use assume_title, " +
+        "update_title and attach_engagement_skill for those.")]
+    public static async Task<EngagementDto> UpdateEngagement(
+        EngagementService engagements, CurrentUser user,
+        [Description("The engagement id.")] Guid engagementId,
+        UpdateEngagementRequest request) =>
+        (await engagements.UpdateAsync((await user.GetAsync()).Id, engagementId, request)).Require();
+
+    [McpServerTool(Name = "assume_title")]
+    [Description("Record the caller taking on a title within an engagement from a date — the first title, or a " +
+        "promotion or role change. Any title still open is closed on that date, so call it once per title in " +
+        "chronological order to build the title history.")]
+    public static async Task<EngagementDto> AssumeTitle(
+        EngagementService engagements, CurrentUser user,
+        [Description("The engagement id.")] Guid engagementId,
+        AssumeTitleRequest request) =>
+        (await engagements.AssumeTitleAsync((await user.GetAsync()).Id, engagementId, request)).Require();
+
+    [McpServerTool(Name = "update_title")]
+    [Description("Correct a title's wording or close it on a date without a successor. The title id comes from " +
+        "the engagement's title history (list_engagements). Use assume_title instead for a new role.")]
+    public static async Task<EngagementDto> UpdateTitle(
+        EngagementService engagements, CurrentUser user,
+        [Description("The engagement id.")] Guid engagementId,
+        [Description("The title id within that engagement.")] Guid titleId,
+        UpdateTitleRequest request) =>
+        (await engagements.UpdateTitleAsync((await user.GetAsync()).Id, engagementId, titleId, request)).Require();
+
+    [McpServerTool(Name = "attach_engagement_skill")]
+    [Description("Link a skill to an engagement as one it exercised, optionally from a date. This is a link for " +
+        "the résumé, not an occasion of use: record_skill_application logs use and moves maturity.")]
+    public static async Task<EngagementDto> AttachEngagementSkill(
+        EngagementService engagements, CurrentUser user,
+        [Description("The engagement id.")] Guid engagementId,
+        [Description("The skill id.")] Guid skillId,
+        [Description("When the skill first came into play there.")] DateOnly? on = null) =>
+        (await engagements.AttachSkillAsync((await user.GetAsync()).Id, engagementId, skillId, on)).Require();
+
+    [McpServerTool(Name = "detach_engagement_skill")]
+    [Description("Remove a skill link from an engagement. The skill's recorded applications are kept.")]
+    public static async Task<EngagementDto> DetachEngagementSkill(
+        EngagementService engagements, CurrentUser user,
+        [Description("The engagement id.")] Guid engagementId,
+        [Description("The skill id.")] Guid skillId) =>
+        (await engagements.DetachSkillAsync((await user.GetAsync()).Id, engagementId, skillId)).Require();
+
     [McpServerTool(Name = "list_projects")]
     [Description("List the caller's projects — discrete pieces of work, each Professional, Personal, OpenSource " +
         "or Academic, and each Active, Shipped, Shelved or Archived. Pass an engagement id to see only the work " +
@@ -63,6 +111,63 @@ public sealed class CareerTools
         [Description("The project id.")] Guid projectId,
         UpdateProjectRequest request) =>
         (await projects.UpdateAsync((await user.GetAsync()).Id, projectId, request)).Require();
+
+    [McpServerTool(Name = "ship_project")]
+    [Description("Mark a project Shipped on a date, with an outcome stating what it achieved — measurable where " +
+        "possible. The ship date becomes the project's end date.")]
+    public static async Task<ProjectDto> ShipProject(
+        ProjectService projects, CurrentUser user,
+        [Description("The project id.")] Guid projectId,
+        ShipProjectRequest request) =>
+        (await projects.ShipAsync((await user.GetAsync()).Id, projectId, request)).Require();
+
+    [McpServerTool(Name = "shelve_project")]
+    [Description("Mark a project Shelved: stopped before shipping. The reason is kept as its outcome.")]
+    public static async Task<ProjectDto> ShelveProject(
+        ProjectService projects, CurrentUser user,
+        [Description("The project id.")] Guid projectId,
+        [Description("Why it stopped.")] string? reason = null) =>
+        (await projects.ShelveAsync((await user.GetAsync()).Id, projectId, reason)).Require();
+
+    [McpServerTool(Name = "archive_project")]
+    [Description("Mark a project Archived: kept on record but no longer featured.")]
+    public static async Task<ProjectDto> ArchiveProject(
+        ProjectService projects, CurrentUser user,
+        [Description("The project id.")] Guid projectId) =>
+        (await projects.ArchiveAsync((await user.GetAsync()).Id, projectId)).Require();
+
+    [McpServerTool(Name = "set_project_engagement")]
+    [Description("File a project under one of the caller's engagements, or pass no engagement id to make it " +
+        "standalone.")]
+    public static async Task<ProjectDto> SetProjectEngagement(
+        ProjectService projects, CurrentUser user,
+        [Description("The project id.")] Guid projectId,
+        [Description("The engagement to file it under; omit or null to detach.")] Guid? engagementId = null)
+    {
+        var ownerId = (await user.GetAsync()).Id;
+        var result = engagementId is Guid id
+            ? await projects.AttachToEngagementAsync(ownerId, projectId, id)
+            : await projects.DetachFromEngagementAsync(ownerId, projectId);
+        return result.Require();
+    }
+
+    [McpServerTool(Name = "attach_project_skill")]
+    [Description("Link a skill to a project as one it exercised, optionally from a date. This is a link for the " +
+        "project page, not an occasion of use: record_skill_application logs use and moves maturity.")]
+    public static async Task<ProjectDto> AttachProjectSkill(
+        ProjectService projects, CurrentUser user,
+        [Description("The project id.")] Guid projectId,
+        [Description("The skill id.")] Guid skillId,
+        [Description("When the skill first came into play there.")] DateOnly? on = null) =>
+        (await projects.AttachSkillAsync((await user.GetAsync()).Id, projectId, skillId, on)).Require();
+
+    [McpServerTool(Name = "detach_project_skill")]
+    [Description("Remove a skill link from a project. The skill's recorded applications are kept.")]
+    public static async Task<ProjectDto> DetachProjectSkill(
+        ProjectService projects, CurrentUser user,
+        [Description("The project id.")] Guid projectId,
+        [Description("The skill id.")] Guid skillId) =>
+        (await projects.DetachSkillAsync((await user.GetAsync()).Id, projectId, skillId)).Require();
 
     [McpServerTool(Name = "list_skills")]
     [Description("List every skill on the caller's graph with the maturity it has reached — Aware, Working, " +

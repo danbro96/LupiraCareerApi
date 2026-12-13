@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using Lupira.Testing.Postgres;
 using LupiraCareerApi.Core.Domain.Artifacts;
 using LupiraCareerApi.Core.Domain.Engagements;
 using LupiraCareerApi.Core.Domain.Organizations;
@@ -7,6 +8,7 @@ using LupiraCareerApi.Core.Domain.Shared;
 using LupiraCareerApi.Core.Domain.Skills;
 using LupiraCareerApi.Core.Dtos;
 using Marten;
+using ModelContextProtocol.Client;
 using Xunit;
 
 namespace LupiraCareerApi.IntegrationTests;
@@ -22,6 +24,14 @@ public abstract class IntegrationTest(CareerApiTestFactory factory) : IAsyncLife
 
     public async Task InitializeAsync() => await Factory.ResetAsync();
     public Task DisposeAsync() => Task.CompletedTask;
+
+    protected async Task<McpClient> ConnectMcpAsync(string email)
+    {
+        var http = Factory.ApiClient(email);
+        return await McpClient.CreateAsync(new HttpClientTransport(
+            new HttpClientTransportOptions { Endpoint = new Uri(http.BaseAddress!, "/mcp"), TransportMode = HttpTransportMode.StreamableHttp },
+            http, ownsHttpClient: true));
+    }
 
     protected static async Task<Guid> GetMyIdAsync(HttpClient api)
     {
