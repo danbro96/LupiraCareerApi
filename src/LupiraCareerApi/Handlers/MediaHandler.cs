@@ -30,6 +30,9 @@ public sealed class MediaHandler(CurrentUser user, MediaService media)
     public async Task<Results<Ok<MediaDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> UnlinkSkillAsync(Guid id, Guid skillId, CancellationToken ct) =>
         OpResultMap.OkNotFoundProblem(await media.UnlinkAsync((await user.GetAsync(ct)).Id, id, MediaTargetKind.Skill, skillId, ct));
 
+    public async Task<Results<Ok<MediaUploadDto>, ProblemHttpResult, UnauthorizedHttpResult>> RequestUploadAsync(MediaUploadRequest body, CancellationToken ct) =>
+        OpResultMap.OkProblem(await media.RequestUploadAsync((await user.GetAsync(ct)).Id, body));
+
     public async Task<Results<Ok<MediaDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> ArchiveAsync(Guid id, CancellationToken ct) =>
         OpResultMap.OkNotFoundProblem(await media.ArchiveAsync((await user.GetAsync(ct)).Id, id, null, ct));
 

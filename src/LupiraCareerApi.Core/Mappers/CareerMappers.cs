@@ -35,6 +35,7 @@ public static class CareerMappers
         Id = p.Id,
         Kind = p.Kind,
         Title = p.Title,
+        Slug = p.Slug,
         Description = p.Description,
         Narrative = p.Narrative,
         Url = p.Url,
@@ -88,10 +89,11 @@ public static class CareerMappers
         LinkedSkills = [.. a.LinkedSkills.Select(ToDto)],
     };
 
-    public static MediaDto ToDto(this MediaAsset m) => new()
+    public static MediaDto ToDto(this MediaAsset m, Uri url) => new()
     {
         Id = m.Id,
         BlobRef = m.BlobRef,
+        Url = url.ToString(),
         MimeType = m.MimeType,
         Width = m.Width,
         Height = m.Height,

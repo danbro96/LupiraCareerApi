@@ -28,6 +28,9 @@ public sealed class PublicPortfolioHandler(PublicPortfolioService portfolio)
     public async Task<Results<Ok<ProjectDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> GetProjectAsync(string handle, Guid id, CancellationToken ct) =>
         OpResultMap.OkNotFoundProblem(await portfolio.GetProjectAsync(handle, id, ct));
 
+    public async Task<Results<Ok<ProjectDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> GetProjectBySlugAsync(string handle, string slug, CancellationToken ct) =>
+        OpResultMap.OkNotFoundProblem(await portfolio.GetProjectBySlugAsync(handle, slug, ct));
+
     public async Task<Results<Ok<List<SkillDto>>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> ListSkillsAsync(string handle, CancellationToken ct) =>
         OpResultMap.OkNotFoundProblem(await portfolio.ListSkillsAsync(handle, ct));
 

@@ -17,6 +17,8 @@ public class Project
 
     public string Title { get; set; } = string.Empty;
 
+    public string Slug { get; set; } = string.Empty;
+
     public string? Description { get; set; }
 
     public string? Narrative { get; set; }
@@ -50,6 +52,8 @@ public class Project
     }
 
     public void Apply(ProjectRenamed e) => Title = e.NewTitle;
+
+    public void Apply(ProjectSlugSet e) => Slug = e.Slug;
 
     public void Apply(ProjectReclassified e) => Kind = e.NewKind;
 

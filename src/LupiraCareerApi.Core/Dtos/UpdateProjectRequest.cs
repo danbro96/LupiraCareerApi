@@ -6,6 +6,9 @@ public sealed class UpdateProjectRequest
 {
     public string? Title { get; set; }
 
+    /// <summary>URL name (lowercase words joined by hyphens). A rename keeps the slug.</summary>
+    public string? Slug { get; set; }
+
     public ProjectKind? Kind { get; set; }
 
     public DateOnly? Start { get; set; }

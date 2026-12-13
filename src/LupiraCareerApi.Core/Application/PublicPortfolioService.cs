@@ -80,6 +80,15 @@ public sealed class PublicPortfolioService(
                 ? await projects.GetAsync(owner, id, ct)
                 : OpResult<ProjectDto>.NotFound(), ct);
 
+    public Task<OpResult<ProjectDto>> GetProjectBySlugAsync(string handle, string slug, CancellationToken ct = default) =>
+        WithOwnerAsync(handle, async owner =>
+        {
+            var all = (await projects.ListAsync(owner, null, ct)).Value!;
+            var scope = PublicScope.Of((await engagements.ListAsync(owner, ct)).Value!, all);
+            var match = all.FirstOrDefault(p => p.Slug == slug && scope.Projects.Contains(p.Id));
+            return match is null ? OpResult<ProjectDto>.NotFound() : OpResult<ProjectDto>.Ok(match);
+        }, ct);
+
     public Task<OpResult<List<SkillDto>>> ListSkillsAsync(string handle, CancellationToken ct = default) =>
         WithOwnerAsync(handle, async owner =>
         {

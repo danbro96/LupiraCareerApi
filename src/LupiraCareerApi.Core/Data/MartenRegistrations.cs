@@ -91,6 +91,7 @@ public static class MartenRegistrations
 
         opts.Events.MapEventType<ProjectStarted>("project_started");
         opts.Events.MapEventType<ProjectRenamed>("project_renamed");
+        opts.Events.MapEventType<ProjectSlugSet>("project_slug_set");
         opts.Events.MapEventType<ProjectDescribed>("project_described");
         opts.Events.MapEventType<ProjectNarrated>("project_narrated");
         opts.Events.MapEventType<ProjectUrlSet>("project_url_set");

@@ -82,4 +82,31 @@ public class ProjectTests
         Assert.Equal(new DateOnly(2024, 7, 8), p.End);
         Assert.Equal("wound down", p.Outcome);
     }
+
+    [Fact]
+    public void Slug_follows_the_slug_events()
+    {
+        var (p, id) = Started();
+        p.Apply(new ProjectSlugSet(id, "rebuild"));
+        Assert.Equal("rebuild", p.Slug);
+        p.Apply(new ProjectRenamed(id, "Something else"));
+        Assert.Equal("rebuild", p.Slug);
+    }
+
+    [Theory]
+    [InlineData("Test Bench Automation", "test-bench-automation")]
+    [InlineData("Rätt & Snabbt — Provbänk 2.0!", "ratt-snabbt-provbank-2-0")]
+    [InlineData("  ---  ", "project")]
+    public void Slug_is_derived_from_a_title(string title, string slug) =>
+        Assert.Equal(slug, ProjectSlug.From(title));
+
+    [Theory]
+    [InlineData("rapadd", true)]
+    [InlineData("test-bench-2", true)]
+    [InlineData("Test", false)]
+    [InlineData("-lead", false)]
+    [InlineData("double--dash", false)]
+    [InlineData("", false)]
+    public void Slug_validity(string slug, bool valid) =>
+        Assert.Equal(valid, ProjectSlug.IsValid(slug));
 }

@@ -6,6 +6,9 @@ public sealed class MediaDto
 
     public required string BlobRef { get; set; }
 
+    /// <summary>Presigned read URL, valid for at least 12 hours.</summary>
+    public required string Url { get; set; }
+
     public required string MimeType { get; set; }
 
     public int? Width { get; set; }

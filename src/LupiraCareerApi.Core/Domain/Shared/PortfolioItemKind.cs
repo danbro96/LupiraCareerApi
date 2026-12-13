@@ -1,4 +1,4 @@
-namespace LupiraCareerApi.Mcp;
+namespace LupiraCareerApi.Core.Domain.Shared;
 
 public enum PortfolioItemKind
 {

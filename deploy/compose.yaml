@@ -17,6 +17,14 @@ services:
 
       # MCP surface (/mcp) is LAN/WireGuard-only — it is NOT added to the Cloudflare Tunnel.
 
+      # Media object store (S3-compatible). URLs are presigned against the public endpoint; the API never
+      # moves blob bytes. The key needs read + write on the bucket only.
+      ObjectStorage__PublicEndpoint: ${OBJECT_STORAGE_PUBLIC_ENDPOINT:?required}
+      ObjectStorage__Bucket: ${OBJECT_STORAGE_BUCKET:-lupira-career}
+      ObjectStorage__Region: ${OBJECT_STORAGE_REGION:-garage}
+      ObjectStorage__AccessKey: ${OBJECT_STORAGE_ACCESS_KEY:?required}
+      ObjectStorage__SecretKey: ${OBJECT_STORAGE_SECRET_KEY:?required}
+
       # OTEL — same Basic Auth header convention as the other .NET apps (http/protobuf; 5-min metric cadence).
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:?required}
       OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-http/protobuf}

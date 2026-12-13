@@ -27,6 +27,8 @@ public static class PublicEndpoints
             .WithName("ListPublicProjects");
         g.MapGet("projects/{id:guid}", (PublicPortfolioHandler h, string handle, Guid id, CancellationToken ct) => h.GetProjectAsync(handle, id, ct))
             .WithName("GetPublicProject");
+        g.MapGet("projects/by-slug/{slug}", (PublicPortfolioHandler h, string handle, string slug, CancellationToken ct) => h.GetProjectBySlugAsync(handle, slug, ct))
+            .WithName("GetPublicProjectBySlug");
 
         g.MapGet("skills", (PublicPortfolioHandler h, string handle, CancellationToken ct) => h.ListSkillsAsync(handle, ct))
             .WithName("ListPublicSkills");

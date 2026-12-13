@@ -21,10 +21,10 @@ public class MediaTests(CareerApiTestFactory f) : IntegrationTest(f)
     public async Task Register_get_and_list()
     {
         var api = Factory.ApiClient("anna@strivo.se");
-        var media = await RegisterMediaAsync(api, "career/hero.png", "image/png");
+        var media = await RegisterMediaAsync(api, "hero.png", "image/png");
 
         var got = await api.GetFromJsonAsync<MediaDto>($"/media/{media.Id}", TestJson.Options);
-        Assert.Equal("career/hero.png", got!.BlobRef);
+        Assert.Equal($"media/{await GetMyIdAsync(api)}/hero.png", got!.BlobRef);
 
         var list = await api.GetFromJsonAsync<List<MediaDto>>("/media", TestJson.Options);
         Assert.Contains(list!, m => m.Id == media.Id);

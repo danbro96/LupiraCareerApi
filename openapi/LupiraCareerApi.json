@@ -4565,6 +4565,61 @@
         ]
       }
     },
+    "/media/uploads": {
+      "post": {
+        "tags": [
+          "Media"
+        ],
+        "operationId": "RequestMediaUpload",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaUploadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaUploadDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/media/{id}": {
       "get": {
         "tags": [
@@ -5503,6 +5558,79 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/public/{handle}/projects/by-slug/{slug}": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "operationId": "GetPublicProjectBySlug",
+        "parameters": [
+          {
+            "name": "handle",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -6502,6 +6630,13 @@
           "title": {
             "type": "string"
           },
+          "slug": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "URL name (lowercase words joined by hyphens); derived from the title when omitted."
+          },
           "description": {
             "type": [
               "null",
@@ -6958,6 +7093,7 @@
         "required": [
           "id",
           "blobRef",
+          "url",
           "mimeType",
           "altText",
           "archived",
@@ -6973,6 +7109,10 @@
           },
           "blobRef": {
             "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "Presigned read URL, valid for at least 12 hours."
           },
           "mimeType": {
             "type": "string"
@@ -7039,6 +7179,46 @@
           "Gallery",
           "Thumbnail"
         ]
+      },
+      "MediaUploadDto": {
+        "required": [
+          "blobRef",
+          "uploadUrl",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "blobRef": {
+            "type": "string"
+          },
+          "uploadUrl": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "Where to PUT a media file, and the key to register it under once uploaded."
+      },
+      "MediaUploadRequest": {
+        "required": [
+          "contentType"
+        ],
+        "type": "object",
+        "properties": {
+          "contentType": {
+            "type": "string",
+            "description": "The MIME type the file will be uploaded with; the PUT must send the same Content-Type."
+          },
+          "fileName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Original file name; only its extension is kept."
+          }
+        }
       },
       "MeDto": {
         "required": [
@@ -7212,6 +7392,7 @@
           "id",
           "kind",
           "title",
+          "slug",
           "status",
           "isPublished",
           "skillIds"
@@ -7226,6 +7407,9 @@
             "$ref": "#/components/schemas/ProjectKind"
           },
           "title": {
+            "type": "string"
+          },
+          "slug": {
             "type": "string"
           },
           "description": {
@@ -8119,6 +8303,13 @@
               "null",
               "string"
             ]
+          },
+          "slug": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "URL name (lowercase words joined by hyphens). A rename keeps the slug."
           },
           "kind": {
             "oneOf": [

@@ -13,6 +13,8 @@ public static class MediaEndpoints
             .WithName("ListMedia");
         g.MapPost(string.Empty, (MediaHandler h, RegisterMediaRequest body, CancellationToken ct) => h.RegisterAsync(body, ct))
             .WithName("RegisterMedia");
+        g.MapPost("uploads", (MediaHandler h, MediaUploadRequest body, CancellationToken ct) => h.RequestUploadAsync(body, ct))
+            .WithName("RequestMediaUpload");
         g.MapGet("{id:guid}", (MediaHandler h, Guid id, CancellationToken ct) => h.GetAsync(id, ct))
             .WithName("GetMedia");
         g.MapDelete("{id:guid}", (MediaHandler h, Guid id, CancellationToken ct) => h.ArchiveAsync(id, ct))

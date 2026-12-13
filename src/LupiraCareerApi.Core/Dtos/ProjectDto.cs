@@ -10,6 +10,8 @@ public sealed class ProjectDto
 
     public required string Title { get; set; }
 
+    public required string Slug { get; set; }
+
     public string? Description { get; set; }
 
     public string? Narrative { get; set; }

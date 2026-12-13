@@ -28,6 +28,7 @@ public sealed class ProjectService(IDocumentSession session)
     public async Task<OpResult<ProjectDto>> CreateAsync(Guid ownerId, CreateProjectRequest r, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(r.Title)) return OpResult<ProjectDto>.Invalid("Title is required.");
+        if (r.Slug is not null && await CheckSlugAsync(ownerId, null, r.Slug, ct) is { } slugProblem) return slugProblem;
         if (r.EngagementId is Guid eid)
         {
             var eng = await session.LoadAsync<Engagement>(eid, ct);
@@ -37,6 +38,7 @@ public sealed class ProjectService(IDocumentSession session)
 
         var id = Guid.NewGuid();
         session.Events.StartStream<Project>(id, new ProjectStarted(id, ownerId, r.Kind, r.Title.Trim(), r.Description, r.EngagementId, r.Url, r.Start));
+        session.Events.Append(id, new ProjectSlugSet(id, r.Slug ?? await FreeSlugAsync(ownerId, ProjectSlug.From(r.Title), ct)));
         if (!string.IsNullOrWhiteSpace(r.Narrative)) session.Events.Append(id, new ProjectNarrated(id, r.Narrative));
         await session.SaveChangesAsync(ct);
         return await GetAsync(ownerId, id, ct);
@@ -46,7 +48,10 @@ public sealed class ProjectService(IDocumentSession session)
     {
         var p = await LoadOwnedAsync(ownerId, id, ct);
         if (p is null) return OpResult<ProjectDto>.NotFound();
+        var newSlug = r.Slug is not null && r.Slug != p.Slug ? r.Slug : null;
+        if (newSlug is not null && await CheckSlugAsync(ownerId, id, newSlug, ct) is { } slugProblem) return slugProblem;
         if (r.Title is not null) session.Events.Append(id, new ProjectRenamed(id, r.Title.Trim()));
+        if (newSlug is not null) session.Events.Append(id, new ProjectSlugSet(id, newSlug));
         if (r.Kind is ProjectKind kind) session.Events.Append(id, new ProjectReclassified(id, kind));
         if (r.Start is DateOnly start) session.Events.Append(id, new ProjectStartCorrected(id, start));
         if (r.Description is not null) session.Events.Append(id, new ProjectDescribed(id, r.Description));
@@ -93,6 +98,25 @@ public sealed class ProjectService(IDocumentSession session)
         session.Events.Append(id, @event);
         await session.SaveChangesAsync(ct);
         return await GetAsync(ownerId, id, ct);
+    }
+
+    private async Task<OpResult<ProjectDto>?> CheckSlugAsync(Guid ownerId, Guid? projectId, string slug, CancellationToken ct)
+    {
+        if (!ProjectSlug.IsValid(slug))
+            return OpResult<ProjectDto>.Invalid("Slug must be lowercase letters and digits in words joined by single hyphens.");
+        var taken = await session.Query<Project>().AnyAsync(p => p.OwnerPrincipalId == ownerId && p.Slug == slug && p.Id != projectId, ct);
+        return taken ? OpResult<ProjectDto>.Conflict("Another of your projects already uses that slug.") : null;
+    }
+
+    private async Task<string> FreeSlugAsync(Guid ownerId, string baseSlug, CancellationToken ct)
+    {
+        var used = (await session.Query<Project>()
+            .Where(p => p.OwnerPrincipalId == ownerId && p.Slug.StartsWith(baseSlug))
+            .Select(p => p.Slug)
+            .ToListAsync(ct)).ToHashSet();
+        var slug = baseSlug;
+        for (var n = 2; used.Contains(slug); n++) slug = $"{baseSlug}-{n}";
+        return slug;
     }
 
     private async Task<Project?> LoadOwnedAsync(Guid ownerId, Guid id, CancellationToken ct)

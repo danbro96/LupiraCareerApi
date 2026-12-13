@@ -93,9 +93,9 @@ public abstract class IntegrationTest(CareerApiTestFactory factory) : IAsyncLife
         return resp;
     }
 
-    protected static async Task<MediaDto> RegisterMediaAsync(HttpClient api, string blobRef = "career/hero.png", string mimeType = "image/png")
+    protected static async Task<MediaDto> RegisterMediaAsync(HttpClient api, string fileName = "hero.png", string mimeType = "image/png")
     {
-        var req = new RegisterMediaRequest { BlobRef = blobRef, MimeType = mimeType, Width = 1200, Height = 630, AltText = "Hero", Caption = null };
+        var req = new RegisterMediaRequest { BlobRef = $"media/{await GetMyIdAsync(api)}/{fileName}", MimeType = mimeType, Width = 1200, Height = 630, AltText = "Hero", Caption = null };
         var resp = await api.PostAsJsonAsync("/media", req, TestJson.Options);
         resp.EnsureSuccessStatusCode();
         return (await resp.Content.ReadFromJsonAsync<MediaDto>(TestJson.Options))!;

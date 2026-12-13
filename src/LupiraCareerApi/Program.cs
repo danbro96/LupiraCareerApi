@@ -8,11 +8,16 @@ using Lupira.Hosting.Problems;
 using Lupira.Identity.Marten.AspNetCore;
 using Lupira.Mcp;
 using Lupira.Postgres.Health;
+using LupiraCareerApi.Core.Storage;
 using LupiraCareerApi.Endpoints;
 using LupiraCareerApi.Handlers;
 using LupiraCareerApi.Mcp;
+using LupiraCareerApi.Storage;
 using Marten;
 using Microsoft.AspNetCore.HttpOverrides;
+
+// GetDocument.Insider builds the host to emit openapi/LupiraCareerApi.json but never serves; skip config that needs real infrastructure.
+var isOpenApiBuild = Environment.GetCommandLineArgs().Any(a => a.Contains("getdocument", StringComparison.OrdinalIgnoreCase));
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -33,6 +38,15 @@ builder.Services.AddScoped<ArtifactsHandler>();
 builder.Services.AddScoped<MediaHandler>();
 builder.Services.AddScoped<ResumeHandler>();
 builder.Services.AddScoped<PublicPortfolioHandler>();
+var objectStorage = builder.Services.AddOptions<ObjectStorageOptions>().Bind(builder.Configuration.GetSection(ObjectStorageOptions.SectionName));
+if (!builder.Environment.IsDevelopment() && !isOpenApiBuild)
+{
+    objectStorage
+        .Validate(o => o.AccessKey.Length > 0 && o.SecretKey.Length > 0, "ObjectStorage:AccessKey and ObjectStorage:SecretKey are required to presign media URLs.")
+        .ValidateOnStart();
+}
+
+builder.Services.AddSingleton<IMediaStore, S3MediaStore>();
 
 // Auth: OIDC JWT for the owner surface (at root). Every endpoint requires an authenticated principal.
 builder.AddLupiraJwt();

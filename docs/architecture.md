@@ -56,6 +56,7 @@ classDiagram
         <<aggregate>>
         ProjectKind Kind
         string Title
+        string Slug
         string? Narrative
         ProjectStatus Status
         Guid? EngagementId
@@ -148,7 +149,11 @@ read-your-write.
 | **Skill** | A competence whose maturity evolves through dated edge events. Self-referential (`ParentSkillId`) for skill hierarchies. | learn, apply, deepen, teach, reference, combine, retire |
 | **Goal** | A skill-development target. **Private by design** — never on a public path. | record progress, achieve (with evidence artifact), abandon |
 | **Artifact** | External evidence of work — repo, PR, talk, certification, paper — linkable to projects, skills, engagements (each link carries a role). | register, update, link/unlink, archive, publish/unpublish |
-| **MediaAsset** | An image/media blob illustrating projects and skills; `BlobRef` is the object-store key (blobs live on external object storage, not in Postgres). | register, link/unlink, replace, archive, publish/unpublish |
+| **MediaAsset** | An image/media blob illustrating projects and skills; `BlobRef` is the object-store key (see [Media storage](#media-storage)). | register, link/unlink, replace, archive, publish/unpublish |
+
+A project's **slug** is its URL name: derived from the title on create (made unique per owner with a
+`-2`, `-3` suffix), settable explicitly, and kept on rename. `/public/{handle}/projects/by-slug/{slug}`
+resolves it.
 
 Engagements, projects, artifacts and media start **private**; publishing is separate from the lifecycle
 status. The public surface (`/public/{handle}`, `PublicPortfolioService`) shows an item only when it is
@@ -201,6 +206,15 @@ Development (Development auto-creates so `dotnet run` and the integration tests 
 prod DDL is a one-shot `--apply-schema` run (`ApplyAllConfiguredChangesToDatabaseAsync()` then exit).
 Most evolution is additive: a new event type doesn't alter the schema and a new projection just adds a
 table.
+
+## Media storage
+
+Media bytes live in an S3-compatible object store (Garage), never in Postgres and never streamed
+through the API. `POST /media/uploads` (MCP `request_media_upload`) mints a blob key under the
+caller's prefix `media/{ownerId}/` plus a one-hour presigned PUT; the client uploads directly, then
+registers the key. Registration rejects keys outside the caller's prefix. Every `MediaDto` carries a
+presigned GET `Url` (24 h, reused for 12 h so browsers can cache it). Signing is offline against
+`ObjectStorage:PublicEndpoint`; outside Development the access key and secret are required at startup.
 
 ## Ownership & multi-principal isolation
 
