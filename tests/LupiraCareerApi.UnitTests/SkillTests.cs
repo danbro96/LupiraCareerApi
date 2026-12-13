@@ -61,6 +61,17 @@ public class SkillTests
     }
 
     [Fact]
+    public void Deepening_retracted_returns_to_the_maturity_it_started_from()
+    {
+        var (s, id) = Registered();
+        var ctx = SkillEdgeContext.External("work");
+        s.Apply(new SkillLearned(id, new DateOnly(2016, 8, 15), Maturity.Working, ctx, null, null));
+        s.Apply(new SkillDeepened(id, new DateOnly(2022, 10, 20), Maturity.Working, Maturity.Fluent, null, ctx, null, null));
+        s.Apply(new SkillDeepeningRetracted(id, new DateOnly(2022, 10, 20), Maturity.Working, Maturity.Fluent));
+        Assert.Equal(Maturity.Working, s.CurrentMaturity);
+    }
+
+    [Fact]
     public void Alias_add_is_deduplicated_and_retire_flags()
     {
         var (s, id) = Registered();

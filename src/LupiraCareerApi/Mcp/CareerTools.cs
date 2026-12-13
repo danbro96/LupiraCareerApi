@@ -231,7 +231,7 @@ public sealed class CareerTools
 
     [McpServerTool(Name = "revise_skill_learning", UseStructuredContent = true)]
     [Description("Correct when the caller first learned a skill, at what maturity and in what context, replacing " +
-        "what learn_skill recorded. Only possible before the skill has been deepened.")]
+        "what learn_skill recorded. Only possible while the skill has no deepening; retract_skill_deepening withdraws them.")]
     public static async Task<SkillDto> ReviseSkillLearning(
         SkillService skills, CurrentUser user,
         [Description("The skill id.")] Guid skillId,
@@ -247,6 +247,15 @@ public sealed class CareerTools
         [Description("The skill id.")] Guid skillId,
         DeepenSkillRequest request) =>
         (await skills.DeepenAsync((await user.GetAsync()).Id, skillId, request)).Require();
+
+    [McpServerTool(Name = "retract_skill_deepening", UseStructuredContent = true)]
+    [Description("Withdraw the latest step deepen_skill recorded, returning the skill to the maturity that step " +
+        "started from. Use it to correct a mis-recorded step: retract, then deepen again. Retracting every step " +
+        "lets revise_skill_learning correct the learning.")]
+    public static async Task<SkillDto> RetractSkillDeepening(
+        SkillService skills, CurrentUser user,
+        [Description("The skill id.")] Guid skillId) =>
+        (await skills.RetractLatestDeepeningAsync((await user.GetAsync()).Id, skillId)).Require();
 
     [McpServerTool(Name = "update_skill", UseStructuredContent = true)]
     [Description("Rename a skill, change its category, or nest it under a parent skill. Only the fields given " +

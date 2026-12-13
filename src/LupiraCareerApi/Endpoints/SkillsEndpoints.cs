@@ -36,6 +36,8 @@ public static class SkillsEndpoints
             .WithName("ApplySkill");
         g.MapPost("{id:guid}/deepenings", (SkillsHandler h, Guid id, DeepenSkillRequest body, CancellationToken ct) => h.DeepenAsync(id, body, ct))
             .WithName("DeepenSkill");
+        g.MapDelete("{id:guid}/deepenings/latest", (SkillsHandler h, Guid id, CancellationToken ct) => h.RetractLatestDeepeningAsync(id, ct))
+            .WithName("RetractSkillDeepening");
 
         g.MapGet("{id:guid}/timeline", (SkillsHandler h, Guid id, CancellationToken ct) => h.TimelineAsync(id, ct))
             .WithName("GetSkillTimeline");

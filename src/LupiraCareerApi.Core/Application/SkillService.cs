@@ -64,8 +64,7 @@ public sealed class SkillService(IDocumentSession session)
         var s = await LoadOwnedAsync(ownerId, id, ct);
         if (s is null) return OpResult<SkillDto>.NotFound();
         if (s.FirstLearnedOn is null) return OpResult<SkillDto>.Invalid("The skill has no learning to revise yet.");
-        var events = await session.Events.FetchStreamAsync(id, token: ct);
-        if (events.Any(e => e.Data is SkillDeepened)) return OpResult<SkillDto>.Invalid("A deepened skill's learning can no longer be revised.");
+        if ((await ActiveDeepeningsAsync(id, ct)).Count > 0) return OpResult<SkillDto>.Invalid("A deepened skill's learning can no longer be revised.");
         if (await ContextProblemAsync(ownerId, r.Context, ct) is { } problem) return OpResult<SkillDto>.Invalid(problem);
         session.Events.Append(id, new SkillLearningRevised(id, r.OccurredOn, r.InitialMaturity, r.Context, r.Evidence, r.Location));
         await session.SaveChangesAsync(ct);
@@ -77,6 +76,16 @@ public sealed class SkillService(IDocumentSession session)
 
     public Task<OpResult<SkillDto>> DeepenAsync(Guid ownerId, Guid id, DeepenSkillRequest r, CancellationToken ct = default) =>
         AppendEdgeAsync(ownerId, id, r.Context, new SkillDeepened(id, r.OccurredOn, r.FromMaturity, r.ToMaturity, r.Note, r.Context, r.Evidence, r.Location), ct);
+
+    /// <summary>Withdraws the latest deepening, so a mis-recorded step can be recorded again.</summary>
+    public async Task<OpResult<SkillDto>> RetractLatestDeepeningAsync(Guid ownerId, Guid id, CancellationToken ct = default)
+    {
+        if (await LoadOwnedAsync(ownerId, id, ct) is null) return OpResult<SkillDto>.NotFound();
+        if ((await ActiveDeepeningsAsync(id, ct)).LastOrDefault() is not { } latest) return OpResult<SkillDto>.Invalid("The skill has no deepening to retract.");
+        session.Events.Append(id, new SkillDeepeningRetracted(id, latest.OccurredOn, latest.FromMaturity, latest.ToMaturity));
+        await session.SaveChangesAsync(ct);
+        return await GetAsync(ownerId, id, ct);
+    }
 
     public async Task<OpResult<SkillTimelineDto>> GetTimelineAsync(Guid ownerId, Guid id, CancellationToken ct = default)
     {
@@ -131,5 +140,17 @@ public sealed class SkillService(IDocumentSession session)
     {
         var s = await session.LoadAsync<Skill>(id, ct);
         return s is null || s.OwnerPrincipalId != ownerId ? null : s;
+    }
+
+    private async Task<List<SkillDeepened>> ActiveDeepeningsAsync(Guid id, CancellationToken ct)
+    {
+        var active = new List<SkillDeepened>();
+        foreach (var e in await session.Events.FetchStreamAsync(id, token: ct))
+        {
+            if (e.Data is SkillDeepened d) active.Add(d);
+            else if (e.Data is SkillDeepeningRetracted && active.Count > 0) active.RemoveAt(active.Count - 1);
+        }
+
+        return active;
     }
 }

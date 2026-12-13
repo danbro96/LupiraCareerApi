@@ -43,4 +43,11 @@ public sealed partial class SkillMaturityProjection : SingleStreamProjection<Ski
             Reason = e.Note,
         });
     }
+
+    public void Apply(SkillDeepeningRetracted e, SkillMaturity m)
+    {
+        m.Current = e.FromMaturity;
+        var i = m.Trajectory.FindLastIndex(p => p.OccurredOn == e.DeepenedOn && p.Maturity == e.ToMaturity);
+        if (i >= 0) m.Trajectory.RemoveAt(i);
+    }
 }

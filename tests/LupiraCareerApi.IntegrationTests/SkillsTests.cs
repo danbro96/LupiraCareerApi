@@ -126,6 +126,43 @@ public class SkillsTests(CareerApiTestFactory f) : IntegrationTest(f)
     }
 
     [Fact]
+    public async Task Retracting_the_latest_deepening_removes_it_and_reopens_the_learning()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var skill = await RegisterSkillAsync(api, "UML");
+        var ctx = SkillEdgeContext.External("work");
+        await api.PostAsJsonAsync($"/skills/{skill.Id}/learnings", new LearnSkillRequest { OccurredOn = new DateOnly(2016, 8, 15), InitialMaturity = Maturity.Working, Context = ctx, Evidence = null, Location = null }, TestJson.Options);
+        await api.PostAsJsonAsync($"/skills/{skill.Id}/deepenings", new DeepenSkillRequest { OccurredOn = new DateOnly(2020, 1, 1), FromMaturity = Maturity.Working, ToMaturity = Maturity.Fluent, Note = "first", Context = ctx, Evidence = null, Location = null }, TestJson.Options);
+        await api.PostAsJsonAsync($"/skills/{skill.Id}/deepenings", new DeepenSkillRequest { OccurredOn = new DateOnly(2022, 10, 20), FromMaturity = Maturity.Fluent, ToMaturity = Maturity.Expert, Note = "second", Context = ctx, Evidence = null, Location = null }, TestJson.Options);
+
+        var resp = await api.DeleteAsync($"/skills/{skill.Id}/deepenings/latest");
+
+        resp.EnsureSuccessStatusCode();
+        Assert.Equal(Maturity.Fluent, (await resp.Content.ReadFromJsonAsync<SkillDto>(TestJson.Options))!.CurrentMaturity);
+        var timeline = await api.GetFromJsonAsync<SkillTimeline>($"/skills/{skill.Id}/timeline", TestJson.Options);
+        Assert.Equal(["Learned", "Deepened"], timeline!.Entries.Select(x => x.Kind));
+        Assert.Equal(new DateOnly(2020, 1, 1), timeline.Entries[1].OccurredOn);
+        var maturity = await api.GetFromJsonAsync<SkillMaturity>($"/skills/{skill.Id}/maturity", TestJson.Options);
+        Assert.Equal(Maturity.Fluent, maturity!.Current);
+        Assert.Equal(["Learned", "first"], maturity.Trajectory.Select(p => p.Reason));
+
+        (await api.DeleteAsync($"/skills/{skill.Id}/deepenings/latest")).EnsureSuccessStatusCode();
+        var revise = await api.PutAsJsonAsync($"/skills/{skill.Id}/learnings", new LearnSkillRequest { OccurredOn = new DateOnly(2022, 6, 10), InitialMaturity = Maturity.Working, Context = ctx, Evidence = null, Location = null }, TestJson.Options);
+        revise.EnsureSuccessStatusCode();
+        Assert.Equal(new DateOnly(2022, 6, 10), (await revise.Content.ReadFromJsonAsync<SkillDto>(TestJson.Options))!.FirstLearnedOn);
+    }
+
+    [Fact]
+    public async Task Retracting_needs_a_deepening()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var skill = await RegisterSkillAsync(api, "Astah");
+        await api.PostAsJsonAsync($"/skills/{skill.Id}/learnings", new LearnSkillRequest { OccurredOn = new DateOnly(2022, 6, 10), InitialMaturity = Maturity.Working, Context = SkillEdgeContext.External("work"), Evidence = null, Location = null }, TestJson.Options);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await api.DeleteAsync($"/skills/{skill.Id}/deepenings/latest")).StatusCode);
+    }
+
+    [Fact]
     public async Task Revising_needs_a_learning_and_no_deepening_yet()
     {
         var api = Factory.ApiClient("anna@strivo.se");

@@ -58,6 +58,29 @@ public class McpSkillToolsTests(CareerApiTestFactory f) : IntegrationTest(f)
     }
 
     [Fact]
+    public async Task Retract_skill_deepening_undoes_the_latest_step()
+    {
+        var api = Factory.ApiClient(User);
+        var skill = await RegisterSkillAsync(api, "UML");
+        var context = new Dictionary<string, object?> { ["kind"] = "External", ["externalLabel"] = "work" };
+
+        await CallAsync("learn_skill", new()
+        {
+            ["skillId"] = skill.Id,
+            ["request"] = new Dictionary<string, object?> { ["occurredOn"] = "2016-08-15", ["initialMaturity"] = "Working", ["context"] = context },
+        });
+        await CallAsync("deepen_skill", new()
+        {
+            ["skillId"] = skill.Id,
+            ["request"] = new Dictionary<string, object?> { ["occurredOn"] = "2022-10-20", ["fromMaturity"] = "Working", ["toMaturity"] = "Fluent", ["context"] = context },
+        });
+        await CallAsync("retract_skill_deepening", new() { ["skillId"] = skill.Id });
+
+        var got = await api.GetFromJsonAsync<SkillDto>($"/skills/{skill.Id}", TestJson.Options);
+        Assert.Equal(Maturity.Working, got!.CurrentMaturity);
+    }
+
+    [Fact]
     public async Task Update_alias_and_retire_a_skill()
     {
         var api = Factory.ApiClient(User);

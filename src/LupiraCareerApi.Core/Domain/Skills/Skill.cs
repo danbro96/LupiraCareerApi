@@ -69,4 +69,6 @@ public class Skill
     }
 
     public void Apply(SkillDeepened e) => CurrentMaturity = e.ToMaturity;
+
+    public void Apply(SkillDeepeningRetracted e) => CurrentMaturity = e.FromMaturity;
 }

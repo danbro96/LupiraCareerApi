@@ -119,6 +119,7 @@ public static class MartenRegistrations
         opts.Events.MapEventType<SkillLearningRevised>("skill_learning_revised");
         opts.Events.MapEventType<SkillApplied>("skill_applied");
         opts.Events.MapEventType<SkillDeepened>("skill_deepened");
+        opts.Events.MapEventType<SkillDeepeningRetracted>("skill_deepening_retracted");
         opts.Events.MapEventType<SkillTaught>("skill_taught");
         opts.Events.MapEventType<SkillReferenced>("skill_referenced");
         opts.Events.MapEventType<SkillsCombined>("skills_combined");

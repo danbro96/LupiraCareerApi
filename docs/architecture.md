@@ -147,7 +147,7 @@ read-your-write.
 |---|---|---|
 | **Engagement** | A time-boxed relationship with an organization (employment / study / volunteer / hobby / open-source), carrying a history of job titles (`TitleEpoch`). | start/end, correct start, retitle, relocate, attach/detach skill, publish/unpublish, discard |
 | **Project** | A piece of work, optionally filed under an engagement, with a lifecycle. | ship / shelve / archive, correct start, reclassify, attach/detach skill, publish/unpublish |
-| **Skill** | A competence whose maturity evolves through dated edge events. Self-referential (`ParentSkillId`) for skill hierarchies. | learn, revise learning, apply, deepen, teach, reference, combine, retire, publish/unpublish |
+| **Skill** | A competence whose maturity evolves through dated edge events. Self-referential (`ParentSkillId`) for skill hierarchies. | learn, revise learning, apply, deepen, retract deepening, teach, reference, combine, retire, publish/unpublish |
 | **Goal** | A skill-development target. **Private by design** — never on a public path. | record progress, achieve (with evidence artifact), abandon |
 | **Artifact** | External evidence of work — repo, PR, talk, certification, paper — linkable to projects, skills, engagements (each link carries a role). | register, update, link/unlink, archive, publish/unpublish |
 | **MediaAsset** | An image/media blob illustrating projects and skills; `BlobRef` is the object-store key (see [Media storage](#media-storage)). | register, link/unlink, replace, archive, publish/unpublish |
