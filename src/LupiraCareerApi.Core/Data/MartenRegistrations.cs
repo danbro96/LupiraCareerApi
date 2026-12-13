@@ -100,6 +100,7 @@ public static class MartenRegistrations
         opts.Events.MapEventType<ProjectShipped>("project_shipped");
         opts.Events.MapEventType<ProjectShelved>("project_shelved");
         opts.Events.MapEventType<ProjectArchived>("project_archived");
+        opts.Events.MapEventType<ProjectReopened>("project_reopened");
         opts.Events.MapEventType<ProjectSkillAttached>("project_skill_attached");
         opts.Events.MapEventType<ProjectSkillDetached>("project_skill_detached");
         opts.Events.MapEventType<ProjectPublished>("project_published");

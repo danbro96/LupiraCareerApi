@@ -72,6 +72,19 @@ public class McpProjectToolsTests(CareerApiTestFactory f) : IntegrationTest(f)
     }
 
     [Fact]
+    public async Task Reopen_project_returns_it_to_active()
+    {
+        var api = Factory.ApiClient(User);
+        var project = await CreateProjectAsync(api);
+        (await api.PostAsJsonAsync($"/projects/{project.Id}/ship", new ShipProjectRequest { ShippedOn = new DateOnly(2022, 3, 31) }, TestJson.Options)).EnsureSuccessStatusCode();
+
+        var got = await CallAsync(api, project.Id, "reopen_project", new() { ["projectId"] = project.Id });
+
+        Assert.Equal(ProjectStatus.Active, got.Status);
+        Assert.Null(got.End);
+    }
+
+    [Fact]
     public async Task Set_project_engagement_files_and_unfiles_the_project()
     {
         var api = Factory.ApiClient(User);

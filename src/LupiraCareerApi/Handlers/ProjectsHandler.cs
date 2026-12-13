@@ -29,6 +29,9 @@ public sealed class ProjectsHandler(CurrentUser user, ProjectService projects, A
     public async Task<Results<Ok<ProjectDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> ArchiveAsync(Guid id, CancellationToken ct) =>
         OpResultMap.OkNotFoundProblem(await projects.ArchiveAsync((await user.GetAsync(ct)).Id, id, ct));
 
+    public async Task<Results<Ok<ProjectDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> ReopenAsync(Guid id, CancellationToken ct) =>
+        OpResultMap.OkNotFoundProblem(await projects.ReopenAsync((await user.GetAsync(ct)).Id, id, ct));
+
     public async Task<Results<Ok<ProjectDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> AttachEngagementAsync(Guid id, AttachEngagementRequest body, CancellationToken ct) =>
         OpResultMap.OkNotFoundProblem(await projects.AttachToEngagementAsync((await user.GetAsync(ct)).Id, id, body.EngagementId, ct));
 

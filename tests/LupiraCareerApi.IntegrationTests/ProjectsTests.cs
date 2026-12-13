@@ -77,6 +77,19 @@ public class ProjectsTests(CareerApiTestFactory f) : IntegrationTest(f)
     }
 
     [Fact]
+    public async Task Reopen_returns_a_shipped_project_to_active()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var project = await CreateProjectAsync(api);
+        (await api.PostAsJsonAsync($"/projects/{project.Id}/ship", new ShipProjectRequest { ShippedOn = new DateOnly(2021, 9, 1), Outcome = "launched" }, TestJson.Options)).EnsureSuccessStatusCode();
+
+        var reopened = await (await api.PostAsync($"/projects/{project.Id}/reopen", null)).Content.ReadFromJsonAsync<ProjectDto>(TestJson.Options);
+        Assert.Equal(ProjectStatus.Active, reopened!.Status);
+        Assert.Null(reopened.End);
+        Assert.Null(reopened.Outcome);
+    }
+
+    [Fact]
     public async Task Engagement_attach_and_detach()
     {
         var api = Factory.ApiClient("anna@strivo.se");

@@ -24,6 +24,8 @@ public static class ProjectsEndpoints
             .WithName("ShelveProject");
         g.MapPost("{id:guid}/archive", (ProjectsHandler h, Guid id, CancellationToken ct) => h.ArchiveAsync(id, ct))
             .WithName("ArchiveProject");
+        g.MapPost("{id:guid}/reopen", (ProjectsHandler h, Guid id, CancellationToken ct) => h.ReopenAsync(id, ct))
+            .WithName("ReopenProject");
 
         g.MapPost("{id:guid}/publish", (ProjectsHandler h, Guid id, CancellationToken ct) => h.SetPublishedAsync(id, true, ct))
             .WithName("PublishProject");

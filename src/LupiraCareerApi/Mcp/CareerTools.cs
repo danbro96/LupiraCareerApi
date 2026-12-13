@@ -154,6 +154,14 @@ public sealed class CareerTools
         [Description("The project id.")] Guid projectId) =>
         (await projects.ArchiveAsync((await user.GetAsync()).Id, projectId)).Require();
 
+    [McpServerTool(Name = "reopen_project", UseStructuredContent = true)]
+    [Description("Return a Shipped, Shelved or Archived project to Active: work on it continues. Its end date " +
+        "and outcome are cleared.")]
+    public static async Task<ProjectDto> ReopenProject(
+        ProjectService projects, CurrentUser user,
+        [Description("The project id.")] Guid projectId) =>
+        (await projects.ReopenAsync((await user.GetAsync()).Id, projectId)).Require();
+
     [McpServerTool(Name = "set_project_engagement", UseStructuredContent = true)]
     [Description("File a project under one of the caller's engagements, or pass no engagement id to make it " +
         "standalone.")]

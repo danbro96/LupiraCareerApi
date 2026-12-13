@@ -54,4 +54,16 @@ public class ResumeTests(CareerApiTestFactory f) : IntegrationTest(f)
         Assert.Equal(new DateOnly(2021, 9, 1), item.EndDate);
         Assert.Contains(skill.Id, item.SkillIds);
     }
+
+    [Fact]
+    public async Task Experience_drops_the_end_date_of_a_reopened_project()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var project = await CreateProjectAsync(api, "Rebuild");
+        (await api.PostAsJsonAsync($"/projects/{project.Id}/ship", new ShipProjectRequest { ShippedOn = new DateOnly(2021, 9, 1) }, TestJson.Options)).EnsureSuccessStatusCode();
+        (await api.PostAsync($"/projects/{project.Id}/reopen", null)).EnsureSuccessStatusCode();
+
+        var experience = await api.GetFromJsonAsync<List<ExperienceItemDto>>("/experience", TestJson.Options);
+        Assert.Null(experience!.Single(x => x.Id == project.Id).EndDate);
+    }
 }

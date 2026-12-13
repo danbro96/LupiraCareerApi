@@ -85,6 +85,13 @@ public class Project
 
     public void Apply(ProjectArchived _) => Status = ProjectStatus.Archived;
 
+    public void Apply(ProjectReopened _)
+    {
+        End = null;
+        Outcome = null;
+        Status = ProjectStatus.Active;
+    }
+
     public void Apply(ProjectSkillAttached e)
     {
         if (!SkillIds.Contains(e.SkillId))

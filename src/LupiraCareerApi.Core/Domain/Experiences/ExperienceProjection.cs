@@ -21,6 +21,7 @@ public sealed partial class ExperienceProjection : MultiStreamProjection<Experie
         Identity<ProjectStartCorrected>(e => e.ProjectId);
         Identity<ProjectShipped>(e => e.ProjectId);
         Identity<ProjectShelved>(e => e.ProjectId);
+        Identity<ProjectReopened>(e => e.ProjectId);
         Identity<ProjectSkillAttached>(e => e.ProjectId);
         Identity<ProjectSkillDetached>(e => e.ProjectId);
     }
@@ -71,6 +72,8 @@ public sealed partial class ExperienceProjection : MultiStreamProjection<Experie
     public void Apply(ProjectShipped e, ExperienceRow row) => row.EndDate = e.ShippedOn;
 
     public void Apply(ProjectShelved e, ExperienceRow row) => row.EndDate = e.ShelvedOn;
+
+    public void Apply(ProjectReopened _, ExperienceRow row) => row.EndDate = null;
 
     public void Apply(ProjectSkillAttached e, ExperienceRow row)
     {

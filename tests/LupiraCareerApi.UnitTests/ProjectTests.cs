@@ -84,6 +84,17 @@ public class ProjectTests
     }
 
     [Fact]
+    public void Reopened_returns_to_active_and_clears_end_and_outcome()
+    {
+        var (p, id) = Started();
+        p.Apply(new ProjectShipped(id, new DateOnly(2025, 8, 1), "done"));
+        p.Apply(new ProjectReopened(id));
+        Assert.Equal(ProjectStatus.Active, p.Status);
+        Assert.Null(p.End);
+        Assert.Null(p.Outcome);
+    }
+
+    [Fact]
     public void Slug_follows_the_slug_events()
     {
         var (p, id) = Started();
