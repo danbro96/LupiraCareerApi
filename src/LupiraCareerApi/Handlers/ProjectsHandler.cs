@@ -23,8 +23,8 @@ public sealed class ProjectsHandler(CurrentUser user, ProjectService projects, A
     public async Task<Results<Ok<ProjectDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> ShipAsync(Guid id, ShipProjectRequest body, CancellationToken ct) =>
         OpResultMap.OkNotFoundProblem(await projects.ShipAsync((await user.GetAsync(ct)).Id, id, body, ct));
 
-    public async Task<Results<Ok<ProjectDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> ShelveAsync(Guid id, string? reason, CancellationToken ct) =>
-        OpResultMap.OkNotFoundProblem(await projects.ShelveAsync((await user.GetAsync(ct)).Id, id, reason, ct));
+    public async Task<Results<Ok<ProjectDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> ShelveAsync(Guid id, ShelveProjectRequest body, CancellationToken ct) =>
+        OpResultMap.OkNotFoundProblem(await projects.ShelveAsync((await user.GetAsync(ct)).Id, id, body, ct));
 
     public async Task<Results<Ok<ProjectDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> ArchiveAsync(Guid id, CancellationToken ct) =>
         OpResultMap.OkNotFoundProblem(await projects.ArchiveAsync((await user.GetAsync(ct)).Id, id, ct));

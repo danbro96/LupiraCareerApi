@@ -67,8 +67,10 @@ public class ProjectsTests(CareerApiTestFactory f) : IntegrationTest(f)
         Assert.Equal(new DateOnly(2021, 9, 1), shipped.End);
         Assert.Equal("launched", shipped.Outcome);
 
-        var shelved = await (await api.PostAsJsonAsync($"/projects/{(await CreateProjectAsync(api)).Id}/shelve", "on hold", TestJson.Options)).Content.ReadFromJsonAsync<ProjectDto>(TestJson.Options);
+        var shelved = await (await api.PostAsJsonAsync($"/projects/{(await CreateProjectAsync(api)).Id}/shelve", new ShelveProjectRequest { ShelvedOn = new DateOnly(2024, 7, 8), Reason = "on hold" }, TestJson.Options)).Content.ReadFromJsonAsync<ProjectDto>(TestJson.Options);
         Assert.Equal(ProjectStatus.Shelved, shelved!.Status);
+        Assert.Equal(new DateOnly(2024, 7, 8), shelved.End);
+        Assert.Equal("on hold", shelved.Outcome);
 
         var archived = await (await api.PostAsync($"/projects/{(await CreateProjectAsync(api)).Id}/archive", null)).Content.ReadFromJsonAsync<ProjectDto>(TestJson.Options);
         Assert.Equal(ProjectStatus.Archived, archived!.Status);
@@ -160,5 +162,19 @@ public class ProjectsTests(CareerApiTestFactory f) : IntegrationTest(f)
         Assert.Equal("desc", updated.Description);
         var experience = await api.GetFromJsonAsync<List<ExperienceItemDto>>("/experience", TestJson.Options);
         Assert.Equal(new DateOnly(2020, 8, 10), experience!.Single(x => x.Id == project.Id).OccurredOn);
+    }
+
+    [Fact]
+    public async Task Experience_timeline_follows_rename_and_shelve_date()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var project = await CreateProjectAsync(api, "Old title");
+
+        (await api.PatchAsJsonAsync($"/projects/{project.Id}", new UpdateProjectRequest { Title = "New title" }, TestJson.Options)).EnsureSuccessStatusCode();
+        (await api.PostAsJsonAsync($"/projects/{project.Id}/shelve", new ShelveProjectRequest { ShelvedOn = new DateOnly(2024, 7, 8), Reason = null }, TestJson.Options)).EnsureSuccessStatusCode();
+
+        var row = (await api.GetFromJsonAsync<List<ExperienceItemDto>>("/experience", TestJson.Options))!.Single(x => x.Id == project.Id);
+        Assert.Equal("New title", row.Title);
+        Assert.Equal(new DateOnly(2024, 7, 8), row.EndDate);
     }
 }

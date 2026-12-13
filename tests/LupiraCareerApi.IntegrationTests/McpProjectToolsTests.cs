@@ -44,7 +44,7 @@ public class McpProjectToolsTests(CareerApiTestFactory f) : IntegrationTest(f)
     }
 
     [Fact]
-    public async Task Shelve_project_records_the_reason()
+    public async Task Shelve_project_records_the_date_and_reason()
     {
         var api = Factory.ApiClient(User);
         var project = await CreateProjectAsync(api);
@@ -52,10 +52,11 @@ public class McpProjectToolsTests(CareerApiTestFactory f) : IntegrationTest(f)
         var got = await CallAsync(api, project.Id, "shelve_project", new()
         {
             ["projectId"] = project.Id,
-            ["reason"] = "Company wound down",
+            ["request"] = new Dictionary<string, object?> { ["shelvedOn"] = "2024-07-08", ["reason"] = "Company wound down" },
         });
 
         Assert.Equal(ProjectStatus.Shelved, got.Status);
+        Assert.Equal(new DateOnly(2024, 7, 8), got.End);
         Assert.Equal("Company wound down", got.Outcome);
     }
 

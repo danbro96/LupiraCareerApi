@@ -72,4 +72,14 @@ public class ProjectTests
         Assert.Equal(new DateOnly(2020, 8, 10), p.Start);
         Assert.Equal(ProjectKind.Personal, p.Kind);
     }
+
+    [Fact]
+    public void Shelved_sets_status_end_and_reason()
+    {
+        var (p, id) = Started();
+        p.Apply(new ProjectShelved(id, new DateOnly(2024, 7, 8), "wound down"));
+        Assert.Equal(ProjectStatus.Shelved, p.Status);
+        Assert.Equal(new DateOnly(2024, 7, 8), p.End);
+        Assert.Equal("wound down", p.Outcome);
+    }
 }

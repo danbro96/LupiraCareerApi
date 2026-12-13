@@ -74,6 +74,7 @@ public class Project
 
     public void Apply(ProjectShelved e)
     {
+        End = e.ShelvedOn;
         Outcome = e.Reason;
         Status = ProjectStatus.Shelved;
     }

@@ -137,12 +137,13 @@ public sealed class CareerTools
         (await projects.ShipAsync((await user.GetAsync()).Id, projectId, request)).Require();
 
     [McpServerTool(Name = "shelve_project")]
-    [Description("Mark a project Shelved: stopped before shipping. The reason is kept as its outcome.")]
+    [Description("Mark a project Shelved on a date: stopped before shipping. The date becomes the project's end " +
+        "date and the reason is kept as its outcome.")]
     public static async Task<ProjectDto> ShelveProject(
         ProjectService projects, CurrentUser user,
         [Description("The project id.")] Guid projectId,
-        [Description("Why it stopped.")] string? reason = null) =>
-        (await projects.ShelveAsync((await user.GetAsync()).Id, projectId, reason)).Require();
+        ShelveProjectRequest request) =>
+        (await projects.ShelveAsync((await user.GetAsync()).Id, projectId, request)).Require();
 
     [McpServerTool(Name = "archive_project")]
     [Description("Mark a project Archived: kept on record but no longer featured.")]

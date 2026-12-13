@@ -20,7 +20,7 @@ public static class ProjectsEndpoints
 
         g.MapPost("{id:guid}/ship", (ProjectsHandler h, Guid id, ShipProjectRequest body, CancellationToken ct) => h.ShipAsync(id, body, ct))
             .WithName("ShipProject");
-        g.MapPost("{id:guid}/shelve", (ProjectsHandler h, Guid id, string? reason, CancellationToken ct) => h.ShelveAsync(id, reason, ct))
+        g.MapPost("{id:guid}/shelve", (ProjectsHandler h, Guid id, ShelveProjectRequest body, CancellationToken ct) => h.ShelveAsync(id, body, ct))
             .WithName("ShelveProject");
         g.MapPost("{id:guid}/archive", (ProjectsHandler h, Guid id, CancellationToken ct) => h.ArchiveAsync(id, ct))
             .WithName("ArchiveProject");

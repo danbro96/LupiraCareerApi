@@ -60,8 +60,8 @@ public sealed class ProjectService(IDocumentSession session)
     public Task<OpResult<ProjectDto>> ShipAsync(Guid ownerId, Guid id, ShipProjectRequest r, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, new ProjectShipped(id, r.ShippedOn, r.Outcome), ct);
 
-    public Task<OpResult<ProjectDto>> ShelveAsync(Guid ownerId, Guid id, string? reason, CancellationToken ct = default) =>
-        AppendAsync(ownerId, id, new ProjectShelved(id, reason), ct);
+    public Task<OpResult<ProjectDto>> ShelveAsync(Guid ownerId, Guid id, ShelveProjectRequest r, CancellationToken ct = default) =>
+        AppendAsync(ownerId, id, new ProjectShelved(id, r.ShelvedOn, r.Reason), ct);
 
     public Task<OpResult<ProjectDto>> ArchiveAsync(Guid ownerId, Guid id, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, new ProjectArchived(id), ct);

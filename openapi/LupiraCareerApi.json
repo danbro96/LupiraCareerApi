@@ -1688,15 +1688,18 @@
               "type": "string",
               "format": "uuid"
             }
-          },
-          {
-            "name": "reason",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShelveProjectRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -7621,6 +7624,24 @@
           },
           "motivation": {
             "type": "string"
+          }
+        }
+      },
+      "ShelveProjectRequest": {
+        "required": [
+          "shelvedOn"
+        ],
+        "type": "object",
+        "properties": {
+          "shelvedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
