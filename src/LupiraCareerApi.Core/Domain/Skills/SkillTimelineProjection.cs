@@ -18,6 +18,14 @@ public sealed partial class SkillTimelineProjection : SingleStreamProjection<Ski
     public void Apply(SkillLearned e, SkillTimeline t) =>
         t.Entries.Add(CreateEntry("Learned", e.OccurredOn, e.Context, maturity: e.InitialMaturity));
 
+    public void Apply(SkillLearningRevised e, SkillTimeline t)
+    {
+        var entry = CreateEntry("Learned", e.OccurredOn, e.Context, maturity: e.InitialMaturity);
+        var i = t.Entries.FindIndex(x => x.Kind == "Learned");
+        if (i < 0) t.Entries.Add(entry);
+        else t.Entries[i] = entry;
+    }
+
     public void Apply(SkillApplied e, SkillTimeline t) =>
         t.Entries.Add(CreateEntry("Applied", e.OccurredOn, e.Context, intensity: e.Intensity));
 

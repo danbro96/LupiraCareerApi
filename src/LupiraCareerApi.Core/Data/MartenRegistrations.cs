@@ -116,6 +116,7 @@ public static class MartenRegistrations
         opts.Events.MapEventType<SkillPublished>("skill_published");
         opts.Events.MapEventType<SkillUnpublished>("skill_unpublished");
         opts.Events.MapEventType<SkillLearned>("skill_learned");
+        opts.Events.MapEventType<SkillLearningRevised>("skill_learning_revised");
         opts.Events.MapEventType<SkillApplied>("skill_applied");
         opts.Events.MapEventType<SkillDeepened>("skill_deepened");
         opts.Events.MapEventType<SkillTaught>("skill_taught");

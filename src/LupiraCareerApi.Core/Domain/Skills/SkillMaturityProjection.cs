@@ -24,6 +24,15 @@ public sealed partial class SkillMaturityProjection : SingleStreamProjection<Ski
         });
     }
 
+    public void Apply(SkillLearningRevised e, SkillMaturity m)
+    {
+        m.Current = e.InitialMaturity;
+        var point = new SkillMaturityPoint { OccurredOn = e.OccurredOn, Maturity = e.InitialMaturity, Reason = "Learned" };
+        var i = m.Trajectory.FindIndex(p => p.Reason == "Learned");
+        if (i < 0) m.Trajectory.Insert(0, point);
+        else m.Trajectory[i] = point;
+    }
+
     public void Apply(SkillDeepened e, SkillMaturity m)
     {
         m.Current = e.ToMaturity;

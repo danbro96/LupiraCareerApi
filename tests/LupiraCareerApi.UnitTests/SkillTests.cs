@@ -40,6 +40,17 @@ public class SkillTests
     }
 
     [Fact]
+    public void Learning_revised_replaces_first_learned_on_and_initial_maturity()
+    {
+        var (s, id) = Registered();
+        var ctx = SkillEdgeContext.External("home lab");
+        s.Apply(new SkillLearned(id, new DateOnly(2018, 8, 1), Maturity.Fluent, ctx, null, null));
+        s.Apply(new SkillLearningRevised(id, new DateOnly(2022, 2, 22), Maturity.Aware, ctx, null, null));
+        Assert.Equal(new DateOnly(2022, 2, 22), s.FirstLearnedOn);
+        Assert.Equal(Maturity.Aware, s.CurrentMaturity);
+    }
+
+    [Fact]
     public void Deepened_advances_current_maturity()
     {
         var (s, id) = Registered();

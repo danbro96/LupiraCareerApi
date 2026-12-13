@@ -62,5 +62,11 @@ public class Skill
         CurrentMaturity = e.InitialMaturity;
     }
 
+    public void Apply(SkillLearningRevised e)
+    {
+        FirstLearnedOn = e.OccurredOn;
+        CurrentMaturity = e.InitialMaturity;
+    }
+
     public void Apply(SkillDeepened e) => CurrentMaturity = e.ToMaturity;
 }

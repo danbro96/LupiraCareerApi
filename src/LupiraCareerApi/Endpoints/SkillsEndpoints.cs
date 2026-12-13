@@ -30,6 +30,8 @@ public static class SkillsEndpoints
         // Edge observations — append-only sub-collections of the skill's timeline.
         g.MapPost("{id:guid}/learnings", (SkillsHandler h, Guid id, LearnSkillRequest body, CancellationToken ct) => h.LearnAsync(id, body, ct))
             .WithName("LearnSkill");
+        g.MapPut("{id:guid}/learnings", (SkillsHandler h, Guid id, LearnSkillRequest body, CancellationToken ct) => h.ReviseLearningAsync(id, body, ct))
+            .WithName("ReviseSkillLearning");
         g.MapPost("{id:guid}/applications", (SkillsHandler h, Guid id, ApplySkillRequest body, CancellationToken ct) => h.ApplyAsync(id, body, ct))
             .WithName("ApplySkill");
         g.MapPost("{id:guid}/deepenings", (SkillsHandler h, Guid id, DeepenSkillRequest body, CancellationToken ct) => h.DeepenAsync(id, body, ct))

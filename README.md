@@ -48,7 +48,7 @@ An MCP server exposing the career graph as agent tools, each scoped to the authe
 - Projects: `list_projects`, `create_project`, `update_project`, `ship_project`, `shelve_project`,
   `archive_project`, `set_project_engagement`, `attach_project_skill`, `detach_project_skill`
 - Skills: `list_skills`, `create_skill`, `update_skill`, `add_skill_alias`, `retire_skill`, `learn_skill`,
-  `deepen_skill`, `record_skill_application`
+  `revise_skill_learning`, `deepen_skill`, `record_skill_application`
 - Artifacts: `list_artifacts`, `register_artifact`, `link_artifact`, `unlink_artifact`
 - Media: `list_media`, `request_media_upload`, `register_media`, `link_media`, `unlink_media`
 - Organizations: `list_organizations`, `create_organization`, `update_organization`

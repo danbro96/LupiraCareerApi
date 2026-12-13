@@ -35,6 +35,29 @@ public class McpSkillToolsTests(CareerApiTestFactory f) : IntegrationTest(f)
     }
 
     [Fact]
+    public async Task Revise_skill_learning_corrects_the_first_learned_date()
+    {
+        var api = Factory.ApiClient(User);
+        var skill = await RegisterSkillAsync(api, "Linux");
+        var context = new Dictionary<string, object?> { ["kind"] = "External", ["externalLabel"] = "home lab" };
+
+        await CallAsync("learn_skill", new()
+        {
+            ["skillId"] = skill.Id,
+            ["request"] = new Dictionary<string, object?> { ["occurredOn"] = "2018-08-01", ["initialMaturity"] = "Fluent", ["context"] = context },
+        });
+        await CallAsync("revise_skill_learning", new()
+        {
+            ["skillId"] = skill.Id,
+            ["request"] = new Dictionary<string, object?> { ["occurredOn"] = "2022-02-22", ["initialMaturity"] = "Aware", ["context"] = context },
+        });
+
+        var got = await api.GetFromJsonAsync<SkillDto>($"/skills/{skill.Id}", TestJson.Options);
+        Assert.Equal(new DateOnly(2022, 2, 22), got!.FirstLearnedOn);
+        Assert.Equal(Maturity.Aware, got.CurrentMaturity);
+    }
+
+    [Fact]
     public async Task Update_alias_and_retire_a_skill()
     {
         var api = Factory.ApiClient(User);

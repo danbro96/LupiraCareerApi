@@ -229,6 +229,15 @@ public sealed class CareerTools
         LearnSkillRequest request) =>
         (await skills.LearnAsync((await user.GetAsync()).Id, skillId, request)).Require();
 
+    [McpServerTool(Name = "revise_skill_learning", UseStructuredContent = true)]
+    [Description("Correct when the caller first learned a skill, at what maturity and in what context, replacing " +
+        "what learn_skill recorded. Only possible before the skill has been deepened.")]
+    public static async Task<SkillDto> ReviseSkillLearning(
+        SkillService skills, CurrentUser user,
+        [Description("The skill id.")] Guid skillId,
+        LearnSkillRequest request) =>
+        (await skills.ReviseLearningAsync((await user.GetAsync()).Id, skillId, request)).Require();
+
     [McpServerTool(Name = "deepen_skill", UseStructuredContent = true)]
     [Description("Record a step in a skill's maturity — from one level to the next — on a date and in a context, " +
         "with an optional note on what drove it. This appends to the skill's history; the latest step is its " +

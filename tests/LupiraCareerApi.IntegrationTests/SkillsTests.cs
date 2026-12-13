@@ -78,6 +78,50 @@ public class SkillsTests(CareerApiTestFactory f) : IntegrationTest(f)
     }
 
     [Fact]
+    public async Task Revising_the_learning_replaces_it_in_the_timeline_and_maturity()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var skill = await RegisterSkillAsync(api, "Linux");
+        await api.PostAsJsonAsync($"/skills/{skill.Id}/learnings", new LearnSkillRequest { OccurredOn = new DateOnly(2018, 8, 1), InitialMaturity = Maturity.Fluent, Context = SkillEdgeContext.External("home lab"), Evidence = null, Location = null }, TestJson.Options);
+
+        var resp = await api.PutAsJsonAsync($"/skills/{skill.Id}/learnings", new LearnSkillRequest { OccurredOn = new DateOnly(2022, 2, 22), InitialMaturity = Maturity.Aware, Context = SkillEdgeContext.External("TrueNAS SCALE"), Evidence = null, Location = null }, TestJson.Options);
+
+        resp.EnsureSuccessStatusCode();
+        var revised = await resp.Content.ReadFromJsonAsync<SkillDto>(TestJson.Options);
+        Assert.Equal(new DateOnly(2022, 2, 22), revised!.FirstLearnedOn);
+        Assert.Equal(Maturity.Aware, revised.CurrentMaturity);
+
+        var timeline = await api.GetFromJsonAsync<SkillTimeline>($"/skills/{skill.Id}/timeline", TestJson.Options);
+        var learned = Assert.Single(timeline!.Entries);
+        Assert.Equal("Learned", learned.Kind);
+        Assert.Equal(new DateOnly(2022, 2, 22), learned.OccurredOn);
+        Assert.Equal(Maturity.Aware, learned.Maturity);
+        Assert.Equal("TrueNAS SCALE", learned.ContextLabel);
+
+        var maturity = await api.GetFromJsonAsync<SkillMaturity>($"/skills/{skill.Id}/maturity", TestJson.Options);
+        Assert.Equal(Maturity.Aware, maturity!.Current);
+        var point = Assert.Single(maturity.Trajectory);
+        Assert.Equal(new DateOnly(2022, 2, 22), point.OccurredOn);
+        Assert.Equal(Maturity.Aware, point.Maturity);
+    }
+
+    [Fact]
+    public async Task Revising_needs_a_learning_and_no_deepening_yet()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var skill = await RegisterSkillAsync(api, "TrueNAS");
+        var ctx = SkillEdgeContext.External("home lab");
+        var revision = new LearnSkillRequest { OccurredOn = new DateOnly(2018, 8, 1), InitialMaturity = Maturity.Working, Context = ctx, Evidence = null, Location = null };
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await api.PutAsJsonAsync($"/skills/{skill.Id}/learnings", revision, TestJson.Options)).StatusCode);
+
+        await api.PostAsJsonAsync($"/skills/{skill.Id}/learnings", revision, TestJson.Options);
+        await api.PostAsJsonAsync($"/skills/{skill.Id}/deepenings", new DeepenSkillRequest { OccurredOn = new DateOnly(2025, 11, 10), FromMaturity = Maturity.Working, ToMaturity = Maturity.Fluent, Note = null, Context = ctx, Evidence = null, Location = null }, TestJson.Options);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await api.PutAsJsonAsync($"/skills/{skill.Id}/learnings", revision, TestJson.Options)).StatusCode);
+    }
+
+    [Fact]
     public async Task Timeline_and_maturity_for_a_missing_skill_are_404()
     {
         var api = Factory.ApiClient("anna@strivo.se");

@@ -56,6 +56,19 @@ public sealed class SkillService(IDocumentSession session)
     public Task<OpResult<SkillDto>> LearnAsync(Guid ownerId, Guid id, LearnSkillRequest r, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, new SkillLearned(id, r.OccurredOn, r.InitialMaturity, r.Context, r.Evidence, r.Location), ct);
 
+    /// <summary>Corrects the recorded learning; only before the skill has been deepened, so the trajectory stays ordered.</summary>
+    public async Task<OpResult<SkillDto>> ReviseLearningAsync(Guid ownerId, Guid id, LearnSkillRequest r, CancellationToken ct = default)
+    {
+        var s = await LoadOwnedAsync(ownerId, id, ct);
+        if (s is null) return OpResult<SkillDto>.NotFound();
+        if (s.FirstLearnedOn is null) return OpResult<SkillDto>.Invalid("The skill has no learning to revise yet.");
+        var events = await session.Events.FetchStreamAsync(id, token: ct);
+        if (events.Any(e => e.Data is SkillDeepened)) return OpResult<SkillDto>.Invalid("A deepened skill's learning can no longer be revised.");
+        session.Events.Append(id, new SkillLearningRevised(id, r.OccurredOn, r.InitialMaturity, r.Context, r.Evidence, r.Location));
+        await session.SaveChangesAsync(ct);
+        return await GetAsync(ownerId, id, ct);
+    }
+
     public Task<OpResult<SkillDto>> ApplyAsync(Guid ownerId, Guid id, ApplySkillRequest r, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, new SkillApplied(id, r.OccurredOn, r.Intensity, r.Context, r.Evidence, r.Location), ct);
 
