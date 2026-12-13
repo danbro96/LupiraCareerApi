@@ -5862,6 +5862,12 @@
               "string"
             ]
           },
+          "narrative": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "engagementId": {
             "type": [
               "null",
@@ -6568,6 +6574,12 @@
             "type": "string"
           },
           "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "narrative": {
             "type": [
               "null",
               "string"
@@ -7388,6 +7400,13 @@
               "null",
               "string"
             ]
+          },
+          "narrative": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Markdown; empty clears it."
           }
         }
       },

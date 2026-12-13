@@ -12,6 +12,8 @@ public sealed class ProjectDto
 
     public string? Description { get; set; }
 
+    public string? Narrative { get; set; }
+
     public string? Url { get; set; }
 
     public Guid? EngagementId { get; set; }

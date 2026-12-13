@@ -49,9 +49,20 @@ public sealed class CareerTools
     [Description("Record a discrete piece of work as a project — Professional, Personal, OpenSource or Academic. " +
         "File it under an engagement when it was done as part of a job or course; leave the engagement unset for " +
         "standalone work such as a side project. Status tracks its life (Active while in flight, then Shipped, " +
-        "Shelved or Archived), and the outcome field is the place for what it actually achieved.")]
+        "Shelved or Archived), and the outcome field is the place for what it actually achieved. The narrative is " +
+        "the long-form Markdown case study (problem, approach, outcome) shown on the project's public page.")]
     public static async Task<ProjectDto> CreateProject(ProjectService projects, CurrentUser user, CreateProjectRequest request) =>
         (await projects.CreateAsync((await user.GetAsync()).Id, request)).Require();
+
+    [McpServerTool(Name = "update_project")]
+    [Description("Change a project's title, short description, URL or Markdown narrative. Only the fields given " +
+        "change; an empty narrative clears it. Use this to write or revise the long-form case study after the " +
+        "project exists. Lifecycle moves (ship, shelve, archive) and engagement or skill links are not edited here.")]
+    public static async Task<ProjectDto> UpdateProject(
+        ProjectService projects, CurrentUser user,
+        [Description("The project id.")] Guid projectId,
+        UpdateProjectRequest request) =>
+        (await projects.UpdateAsync((await user.GetAsync()).Id, projectId, request)).Require();
 
     [McpServerTool(Name = "list_skills")]
     [Description("List every skill on the caller's graph with the maturity it has reached — Aware, Working, " +

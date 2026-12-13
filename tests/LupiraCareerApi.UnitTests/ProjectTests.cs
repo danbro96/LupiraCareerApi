@@ -34,6 +34,14 @@ public class ProjectTests
     }
 
     [Fact]
+    public void Narrated_sets_the_narrative()
+    {
+        var (p, id) = Started();
+        p.Apply(new ProjectNarrated(id, "## Problem\nslow"));
+        Assert.Equal("## Problem\nslow", p.Narrative);
+    }
+
+    [Fact]
     public void Engagement_attach_and_detach()
     {
         var (p, id) = Started();

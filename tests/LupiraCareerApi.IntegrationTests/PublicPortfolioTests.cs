@@ -36,6 +36,18 @@ public class PublicPortfolioTests(CareerApiTestFactory f) : IntegrationTest(f)
     }
 
     [Fact]
+    public async Task Project_narrative_is_served_publicly()
+    {
+        var owner = Factory.ApiClient("anna@strivo.se");
+        await PublishAsync(owner, "anna");
+        var project = await CreateProjectAsync(owner);
+        (await owner.PatchAsJsonAsync($"/projects/{project.Id}", new UpdateProjectRequest { Narrative = "## Approach" }, TestJson.Options)).EnsureSuccessStatusCode();
+
+        var got = await Factory.ApiClient("svc@lupira.local").GetFromJsonAsync<ProjectDto>($"/public/anna/projects/{project.Id}", TestJson.Options);
+        Assert.Equal("## Approach", got!.Narrative);
+    }
+
+    [Fact]
     public async Task Handle_is_resolved_case_insensitively()
     {
         var owner = Factory.ApiClient("anna@strivo.se");

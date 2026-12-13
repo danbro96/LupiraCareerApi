@@ -19,6 +19,8 @@ public class Project
 
     public string? Description { get; set; }
 
+    public string? Narrative { get; set; }
+
     public string? Url { get; set; }
 
     public Guid? EngagementId { get; set; }
@@ -48,6 +50,8 @@ public class Project
     public void Apply(ProjectRenamed e) => Title = e.NewTitle;
 
     public void Apply(ProjectDescribed e) => Description = e.Description;
+
+    public void Apply(ProjectNarrated e) => Narrative = e.Narrative;
 
     public void Apply(ProjectUrlSet e) => Url = e.Url;
 

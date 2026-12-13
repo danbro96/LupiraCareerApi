@@ -37,6 +37,7 @@ public sealed class ProjectService(IDocumentSession session)
 
         var id = Guid.NewGuid();
         session.Events.StartStream<Project>(id, new ProjectStarted(id, ownerId, r.Kind, r.Title.Trim(), r.Description, r.EngagementId, r.Url, r.Start));
+        if (!string.IsNullOrWhiteSpace(r.Narrative)) session.Events.Append(id, new ProjectNarrated(id, r.Narrative));
         await session.SaveChangesAsync(ct);
         return await GetAsync(ownerId, id, ct);
     }
@@ -48,6 +49,8 @@ public sealed class ProjectService(IDocumentSession session)
         if (r.Title is not null) session.Events.Append(id, new ProjectRenamed(id, r.Title.Trim()));
         if (r.Description is not null) session.Events.Append(id, new ProjectDescribed(id, r.Description));
         if (r.Url is not null) session.Events.Append(id, new ProjectUrlSet(id, r.Url));
+        if (r.Narrative is not null)
+            session.Events.Append(id, new ProjectNarrated(id, string.IsNullOrWhiteSpace(r.Narrative) ? null : r.Narrative));
         await session.SaveChangesAsync(ct);
         return await GetAsync(ownerId, id, ct);
     }

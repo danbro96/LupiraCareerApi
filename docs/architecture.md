@@ -55,6 +55,7 @@ classDiagram
         <<aggregate>>
         ProjectKind Kind
         string Title
+        string? Narrative
         ProjectStatus Status
         Guid? EngagementId
         Guid[] SkillIds

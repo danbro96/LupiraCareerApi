@@ -38,6 +38,26 @@ public class ProjectsTests(CareerApiTestFactory f) : IntegrationTest(f)
     }
 
     [Fact]
+    public async Task Narrative_is_written_on_create_kept_by_other_patches_and_cleared_by_empty()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var resp = await api.PostAsJsonAsync("/projects",
+            new CreateProjectRequest { Kind = ProjectKind.Personal, Title = "Lupira", Narrative = "## Problem\nToo many apps." }, TestJson.Options);
+        resp.EnsureSuccessStatusCode();
+        var created = await resp.Content.ReadFromJsonAsync<ProjectDto>(TestJson.Options);
+        Assert.Equal("## Problem\nToo many apps.", created!.Narrative);
+
+        var retitled = await (await api.PatchAsJsonAsync($"/projects/{created.Id}", new UpdateProjectRequest { Title = "Lupira platform" }, TestJson.Options)).Content.ReadFromJsonAsync<ProjectDto>(TestJson.Options);
+        Assert.Equal("## Problem\nToo many apps.", retitled!.Narrative);
+
+        var rewritten = await (await api.PatchAsJsonAsync($"/projects/{created.Id}", new UpdateProjectRequest { Narrative = "## Outcome" }, TestJson.Options)).Content.ReadFromJsonAsync<ProjectDto>(TestJson.Options);
+        Assert.Equal("## Outcome", rewritten!.Narrative);
+
+        var cleared = await (await api.PatchAsJsonAsync($"/projects/{created.Id}", new UpdateProjectRequest { Narrative = "" }, TestJson.Options)).Content.ReadFromJsonAsync<ProjectDto>(TestJson.Options);
+        Assert.Null(cleared!.Narrative);
+    }
+
+    [Fact]
     public async Task Ship_shelve_and_archive_transition_status()
     {
         var api = Factory.ApiClient("anna@strivo.se");

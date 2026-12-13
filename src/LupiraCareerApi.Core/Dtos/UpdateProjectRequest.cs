@@ -7,4 +7,7 @@ public sealed class UpdateProjectRequest
     public string? Description { get; set; }
 
     public string? Url { get; set; }
+
+    /// <summary>Markdown; empty clears it.</summary>
+    public string? Narrative { get; set; }
 }

@@ -35,6 +35,7 @@ public static class CareerMappers
         Kind = p.Kind,
         Title = p.Title,
         Description = p.Description,
+        Narrative = p.Narrative,
         Url = p.Url,
         EngagementId = p.EngagementId,
         Start = p.Start,

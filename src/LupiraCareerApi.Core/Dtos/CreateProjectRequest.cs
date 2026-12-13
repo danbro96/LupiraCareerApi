@@ -10,6 +10,8 @@ public sealed class CreateProjectRequest
 
     public string? Description { get; set; }
 
+    public string? Narrative { get; set; }
+
     public Guid? EngagementId { get; set; }
 
     public string? Url { get; set; }
