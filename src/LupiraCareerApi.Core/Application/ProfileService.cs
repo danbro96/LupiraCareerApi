@@ -32,6 +32,8 @@ public sealed class ProfileService(IDocumentSession session)
         p.Tagline = r.Tagline;
         p.Bio = r.Bio;
         p.Location = r.Location;
+        p.Email = r.Email;
+        p.Phone = r.Phone;
         p.GithubUrl = r.GithubUrl;
         p.LinkedInUrl = r.LinkedInUrl;
         p.WebsiteUrl = r.WebsiteUrl;
@@ -57,6 +59,8 @@ public sealed class ProfileService(IDocumentSession session)
         p.Tagline = Revise(p.Tagline, r.Tagline);
         p.Bio = Revise(p.Bio, r.Bio);
         p.Location = Revise(p.Location, r.Location);
+        p.Email = Revise(p.Email, r.Email);
+        p.Phone = Revise(p.Phone, r.Phone);
         p.GithubUrl = Revise(p.GithubUrl, r.GithubUrl);
         p.LinkedInUrl = Revise(p.LinkedInUrl, r.LinkedInUrl);
         p.WebsiteUrl = Revise(p.WebsiteUrl, r.WebsiteUrl);

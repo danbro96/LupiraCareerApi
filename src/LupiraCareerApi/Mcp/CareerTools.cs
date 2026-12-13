@@ -297,7 +297,7 @@ public sealed class CareerTools
         (await orgs.UpdateAsync((await user.GetAsync()).Id, organizationId, request)).Require();
 
     [McpServerTool(Name = "update_profile", UseStructuredContent = true)]
-    [Description("Change the caller's profile header — name, tagline, bio, location and links. Only the fields " +
+    [Description("Change the caller's profile header — name, tagline, bio, location, contact email and phone, and links. Only the fields " +
         "given change; an empty value clears one. Publication and the public handle are not changed here.")]
     public static async Task<ProfileDto> UpdateProfile(ProfileService profiles, CurrentUser user, ReviseProfileRequest request) =>
         (await profiles.ReviseAsync((await user.GetAsync()).Id, request)).Require();

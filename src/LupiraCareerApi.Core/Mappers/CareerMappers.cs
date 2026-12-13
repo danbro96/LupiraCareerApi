@@ -122,6 +122,8 @@ public static class CareerMappers
         Tagline = p.Tagline,
         Bio = p.Bio,
         Location = p.Location,
+        Email = p.Email,
+        Phone = p.Phone,
         GithubUrl = p.GithubUrl,
         LinkedInUrl = p.LinkedInUrl,
         WebsiteUrl = p.WebsiteUrl,

@@ -31,7 +31,7 @@ public class ProfileTests(CareerApiTestFactory f) : IntegrationTest(f)
     {
         var api = Factory.ApiClient("anna@strivo.se");
         var put = await api.PutAsJsonAsync("/profile",
-            new UpdateProfileRequest { FullName = "Anna Dev", Tagline = "Builder", Bio = "Bio text", Location = "Stockholm", GithubUrl = "https://gh/anna", LinkedInUrl = "https://li/anna", WebsiteUrl = "https://anna.dev" }, TestJson.Options);
+            new UpdateProfileRequest { FullName = "Anna Dev", Tagline = "Builder", Bio = "Bio text", Location = "Stockholm", Email = "anna@example.com", Phone = "+46 70 000 00 00", GithubUrl = "https://gh/anna", LinkedInUrl = "https://li/anna", WebsiteUrl = "https://anna.dev" }, TestJson.Options);
         put.EnsureSuccessStatusCode();
 
         var got = await api.GetFromJsonAsync<ProfileDto>("/profile", TestJson.Options);
@@ -40,5 +40,21 @@ public class ProfileTests(CareerApiTestFactory f) : IntegrationTest(f)
         Assert.Equal("Stockholm", got.Location);
         Assert.Equal("https://gh/anna", got.GithubUrl);
         Assert.Equal("https://anna.dev", got.WebsiteUrl);
+        Assert.Equal("anna@example.com", got.Email);
+        Assert.Equal("+46 70 000 00 00", got.Phone);
+    }
+
+    [Fact]
+    public async Task Revise_changes_contact_details_and_keeps_the_rest()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        (await api.PutAsJsonAsync("/profile", new UpdateProfileRequest { FullName = "Anna Dev", Email = "anna@example.com", Phone = "+46 70 000 00 00" }, TestJson.Options)).EnsureSuccessStatusCode();
+
+        var resp = await api.PatchAsJsonAsync("/profile", new ReviseProfileRequest { Phone = "" }, TestJson.Options);
+
+        resp.EnsureSuccessStatusCode();
+        var got = await resp.Content.ReadFromJsonAsync<ProfileDto>(TestJson.Options);
+        Assert.Equal("anna@example.com", got!.Email);
+        Assert.Null(got.Phone);
     }
 }

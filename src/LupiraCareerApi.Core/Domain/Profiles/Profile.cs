@@ -21,6 +21,10 @@ public sealed class Profile
 
     public string? Location { get; set; }
 
+    public string? Email { get; set; }
+
+    public string? Phone { get; set; }
+
     public string? GithubUrl { get; set; }
 
     public string? LinkedInUrl { get; set; }
