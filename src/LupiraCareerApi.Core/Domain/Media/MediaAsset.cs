@@ -27,6 +27,8 @@ public class MediaAsset
 
     public bool Archived { get; set; }
 
+    public bool IsPublished { get; set; }
+
     public List<ProjectLink> LinkedProjects { get; set; } = new();
 
     public List<Guid> LinkedSkillIds { get; set; } = new();
@@ -77,4 +79,8 @@ public class MediaAsset
     }
 
     public void Apply(MediaArchived _) => Archived = true;
+
+    public void Apply(MediaPublished _) => IsPublished = true;
+
+    public void Apply(MediaUnpublished _) => IsPublished = false;
 }

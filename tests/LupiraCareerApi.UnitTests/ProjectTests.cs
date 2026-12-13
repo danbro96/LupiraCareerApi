@@ -51,4 +51,15 @@ public class ProjectTests
         p.Apply(new ProjectDetachedFromEngagement(id));
         Assert.Null(p.EngagementId);
     }
+
+    [Fact]
+    public void Starts_private_and_follows_publish_and_unpublish()
+    {
+        var (p, id) = Started();
+        Assert.False(p.IsPublished);
+        p.Apply(new ProjectPublished(id));
+        Assert.True(p.IsPublished);
+        p.Apply(new ProjectUnpublished(id));
+        Assert.False(p.IsPublished);
+    }
 }

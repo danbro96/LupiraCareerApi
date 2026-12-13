@@ -25,6 +25,11 @@ public static class ProjectsEndpoints
         g.MapPost("{id:guid}/archive", (ProjectsHandler h, Guid id, CancellationToken ct) => h.ArchiveAsync(id, ct))
             .WithName("ArchiveProject");
 
+        g.MapPost("{id:guid}/publish", (ProjectsHandler h, Guid id, CancellationToken ct) => h.SetPublishedAsync(id, true, ct))
+            .WithName("PublishProject");
+        g.MapPost("{id:guid}/unpublish", (ProjectsHandler h, Guid id, CancellationToken ct) => h.SetPublishedAsync(id, false, ct))
+            .WithName("UnpublishProject");
+
         g.MapPut("{id:guid}/engagement", (ProjectsHandler h, Guid id, AttachEngagementRequest body, CancellationToken ct) => h.AttachEngagementAsync(id, body, ct))
             .WithName("AttachProjectEngagement");
         g.MapDelete("{id:guid}/engagement", (ProjectsHandler h, Guid id, CancellationToken ct) => h.DetachEngagementAsync(id, ct))

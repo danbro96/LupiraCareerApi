@@ -13,8 +13,8 @@ Built with .NET 11 and [Marten](https://martendb.io) event sourcing on PostgreSQ
 - **Multi-principal** — every record is owned by a principal; one deployment safely serves many users,
   and you only ever see your own data.
 - **Fully authenticated** — every endpoint requires an authenticated caller (OIDC JWT).
-  There are no anonymous business endpoints; what (if anything) is shown publicly is a decision for the
-  consuming application, not this API.
+  There are no anonymous business endpoints. The public read surface (`/public/{handle}`) shows only what
+  the owner has published: a published profile handle, then per-item publish flags.
 - **Two transports, one core** — REST and MCP sit on the same application services, with identical
   validation and authorization.
 

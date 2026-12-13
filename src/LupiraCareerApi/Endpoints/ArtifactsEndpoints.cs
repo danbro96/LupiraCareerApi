@@ -20,6 +20,11 @@ public static class ArtifactsEndpoints
         g.MapDelete("{id:guid}", (ArtifactsHandler h, Guid id, CancellationToken ct) => h.ArchiveAsync(id, ct))
             .WithName("ArchiveArtifact");
 
+        g.MapPost("{id:guid}/publish", (ArtifactsHandler h, Guid id, CancellationToken ct) => h.SetPublishedAsync(id, true, ct))
+            .WithName("PublishArtifact");
+        g.MapPost("{id:guid}/unpublish", (ArtifactsHandler h, Guid id, CancellationToken ct) => h.SetPublishedAsync(id, false, ct))
+            .WithName("UnpublishArtifact");
+
         g.MapPut("{id:guid}/projects/{projectId:guid}", (ArtifactsHandler h, Guid id, Guid projectId, CancellationToken ct) => h.LinkProjectAsync(id, projectId, ct))
             .WithName("LinkArtifactToProject");
         g.MapDelete("{id:guid}/projects/{projectId:guid}", (ArtifactsHandler h, Guid id, Guid projectId, CancellationToken ct) => h.UnlinkProjectAsync(id, projectId, ct))

@@ -27,6 +27,8 @@ public class Engagement
 
     public string? Summary { get; set; }
 
+    public bool IsPublished { get; set; }
+
     public List<TitleEpoch> Titles { get; set; } = new();
 
     public List<Guid> SkillIds { get; set; } = new();
@@ -87,4 +89,8 @@ public class Engagement
     }
 
     public void Apply(EngagementSkillDetached e) => SkillIds.Remove(e.SkillId);
+
+    public void Apply(EngagementPublished _) => IsPublished = true;
+
+    public void Apply(EngagementUnpublished _) => IsPublished = false;
 }

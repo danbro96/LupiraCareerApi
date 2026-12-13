@@ -65,4 +65,15 @@ public class EngagementTests
         e.Apply(new EngagementSkillDetached(id, skill));
         Assert.Empty(e.SkillIds);
     }
+
+    [Fact]
+    public void Starts_private_and_follows_publish_and_unpublish()
+    {
+        var (e, id, _, _) = Started();
+        Assert.False(e.IsPublished);
+        e.Apply(new EngagementPublished(id));
+        Assert.True(e.IsPublished);
+        e.Apply(new EngagementUnpublished(id));
+        Assert.False(e.IsPublished);
+    }
 }

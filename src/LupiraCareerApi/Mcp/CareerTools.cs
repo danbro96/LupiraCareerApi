@@ -225,4 +225,25 @@ public sealed class CareerTools
         "reach for the individual list tools when you want one slice or need to filter projects by engagement.")]
     public static async Task<ResumeDto> GetResume(ResumeService resume, CurrentUser user) =>
         (await resume.GetResumeAsync((await user.GetAsync()).Id)).Require();
+
+    [McpServerTool(Name = "set_published")]
+    [Description("Show or hide an engagement, project, media asset or artifact on the caller's public portfolio. " +
+        "Everything starts private. A published project still stays hidden while its engagement is private, and " +
+        "links or skill-timeline entries pointing at a private item are left out publicly.")]
+    public static async Task<object> SetPublished(
+        EngagementService engagements, ProjectService projects, MediaService media, ArtifactService artifacts, CurrentUser user,
+        [Description("What kind of item the id names.")] PortfolioItemKind kind,
+        [Description("The item id.")] Guid id,
+        [Description("True to publish, false to make private.")] bool published)
+    {
+        var ownerId = (await user.GetAsync()).Id;
+        return kind switch
+        {
+            PortfolioItemKind.Engagement => (await engagements.SetPublishedAsync(ownerId, id, published)).Require(),
+            PortfolioItemKind.Project => (await projects.SetPublishedAsync(ownerId, id, published)).Require(),
+            PortfolioItemKind.Media => (await media.SetPublishedAsync(ownerId, id, published)).Require(),
+            PortfolioItemKind.Artifact => (await artifacts.SetPublishedAsync(ownerId, id, published)).Require(),
+            _ => throw new McpException($"Unknown kind {kind}."),
+        };
+    }
 }

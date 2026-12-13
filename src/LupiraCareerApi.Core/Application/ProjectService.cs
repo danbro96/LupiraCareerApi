@@ -81,6 +81,9 @@ public sealed class ProjectService(IDocumentSession session)
     public Task<OpResult<ProjectDto>> DetachFromEngagementAsync(Guid ownerId, Guid id, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, new ProjectDetachedFromEngagement(id), ct);
 
+    public Task<OpResult<ProjectDto>> SetPublishedAsync(Guid ownerId, Guid id, bool published, CancellationToken ct = default) =>
+        AppendAsync(ownerId, id, published ? new ProjectPublished(id) : new ProjectUnpublished(id), ct);
+
     private async Task<OpResult<ProjectDto>> AppendAsync(Guid ownerId, Guid id, object @event, CancellationToken ct)
     {
         var p = await LoadOwnedAsync(ownerId, id, ct);

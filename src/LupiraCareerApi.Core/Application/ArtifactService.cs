@@ -64,6 +64,9 @@ public sealed class ArtifactService(IDocumentSession session)
     public Task<OpResult<ArtifactDto>> ArchiveAsync(Guid ownerId, Guid id, string? reason, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, new ArtifactArchived(id, reason, DateTimeOffset.UtcNow), ct);
 
+    public Task<OpResult<ArtifactDto>> SetPublishedAsync(Guid ownerId, Guid id, bool published, CancellationToken ct = default) =>
+        AppendAsync(ownerId, id, published ? new ArtifactPublished(id, DateTimeOffset.UtcNow) : new ArtifactUnpublished(id, DateTimeOffset.UtcNow), ct);
+
     private async Task<OpResult<ArtifactDto>> AppendAsync(Guid ownerId, Guid id, object @event, CancellationToken ct)
     {
         var a = await LoadOwnedAsync(ownerId, id, ct);

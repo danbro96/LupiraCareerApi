@@ -2,6 +2,7 @@ using Lupira.Results;
 using LupiraCareerApi.Core.Domain.Experiences;
 using LupiraCareerApi.Core.Domain.Profiles;
 using LupiraCareerApi.Core.Domain.Projects;
+using LupiraCareerApi.Core.Domain.Skills;
 using LupiraCareerApi.Core.Dtos;
 using Marten;
 
@@ -9,9 +10,11 @@ namespace LupiraCareerApi.Core.Application;
 
 /// <summary>
 /// The public, read-only portfolio surface. Resolves a published <see cref="Profile.PublicHandle"/> to its owner,
-/// then serves that owner's career graph minus the private parts — goals are never included, archived
-/// projects/media/artifacts and retired skills are filtered out. Owner identity comes from the handle, not the
-/// caller, so the caller only needs a valid token (the surface is gated, not owner-scoped). Unknown or unpublished
+/// then serves that owner's career graph minus the private parts — goals are never included; engagements, projects,
+/// media and artifacts appear only once published (a project also needs its engagement published); archived items and
+/// retired skills are filtered out; links and timeline entries pointing at a hidden item are dropped. Owner identity
+/// comes from the handle, not the caller, so the caller only needs a valid token (the surface is gated, not
+/// owner-scoped). Unknown or unpublished
 /// handles read as <see cref="OpStatus.NotFound"/>, making an unpublished portfolio indistinguishable from a missing
 /// one. Composition reuses the owner-scoped services unchanged — they already take the owner id as a parameter.
 /// </summary>
@@ -32,44 +35,50 @@ public sealed class PublicPortfolioService(
         WithOwnerAsync(handle, async owner =>
         {
             var r = (await resume.GetResumeAsync(owner, ct)).Value!;
+            var scope = PublicScope.Of(r.Engagements, r.Projects);
             var experience = (await resume.GetExperienceAsync(owner, ct)).Value!;
             var mediaItems = (await media.ListAsync(owner, ct)).Value!;
             var artifactItems = (await artifacts.ListAsync(owner, ct)).Value!;
 
-            var publishedProjects = r.Projects.Where(IsPublished).ToList();
-            var publishedProjectIds = publishedProjects.Select(p => p.Id).ToHashSet();
-
             return OpResult<PublicPortfolioDto>.Ok(new PublicPortfolioDto
             {
                 Profile = r.Profile,
-                Engagements = r.Engagements,
-                Projects = publishedProjects,
+                Engagements = [.. r.Engagements.Where(e => scope.Engagements.Contains(e.Id))],
+                Projects = [.. r.Projects.Where(p => scope.Projects.Contains(p.Id))],
                 Skills = [.. r.Skills.Where(IsPublished)],
-                Experience = [.. experience.Where(x => IsPublishedExperience(x, publishedProjectIds))],
-                Media = [.. mediaItems.Where(IsPublished)],
-                Artifacts = [.. artifactItems.Where(IsPublished)],
+                Experience = [.. experience.Where(scope.Shows)],
+                Media = [.. mediaItems.Where(IsPublished).Select(scope.Strip)],
+                Artifacts = [.. artifactItems.Where(IsPublished).Select(scope.Strip)],
             });
         }, ct);
 
     public Task<OpResult<List<EngagementDto>>> ListEngagementsAsync(string handle, CancellationToken ct = default) =>
-        WithOwnerAsync(handle, owner => engagements.ListAsync(owner, ct), ct);
+        WithOwnerAsync(handle, async owner =>
+        {
+            var r = await engagements.ListAsync(owner, ct);
+            return r.IsOk ? OpResult<List<EngagementDto>>.Ok([.. r.Value!.Where(e => e.IsPublished)]) : r;
+        }, ct);
 
     public Task<OpResult<EngagementDto>> GetEngagementAsync(string handle, Guid id, CancellationToken ct = default) =>
-        WithOwnerAsync(handle, owner => engagements.GetAsync(owner, id, ct), ct);
+        WithOwnerAsync(handle, async owner =>
+        {
+            var r = await engagements.GetAsync(owner, id, ct);
+            return r.IsOk && !r.Value!.IsPublished ? OpResult<EngagementDto>.NotFound() : r;
+        }, ct);
 
     public Task<OpResult<List<ProjectDto>>> ListProjectsAsync(string handle, CancellationToken ct = default) =>
         WithOwnerAsync(handle, async owner =>
         {
+            var scope = await ScopeAsync(owner, ct);
             var r = await projects.ListAsync(owner, null, ct);
-            return r.IsOk ? OpResult<List<ProjectDto>>.Ok([.. r.Value!.Where(IsPublished)]) : r;
+            return r.IsOk ? OpResult<List<ProjectDto>>.Ok([.. r.Value!.Where(p => scope.Projects.Contains(p.Id))]) : r;
         }, ct);
 
     public Task<OpResult<ProjectDto>> GetProjectAsync(string handle, Guid id, CancellationToken ct = default) =>
         WithOwnerAsync(handle, async owner =>
-        {
-            var r = await projects.GetAsync(owner, id, ct);
-            return r.IsOk && !IsPublished(r.Value!) ? OpResult<ProjectDto>.NotFound() : r;
-        }, ct);
+            (await ScopeAsync(owner, ct)).Projects.Contains(id)
+                ? await projects.GetAsync(owner, id, ct)
+                : OpResult<ProjectDto>.NotFound(), ct);
 
     public Task<OpResult<List<SkillDto>>> ListSkillsAsync(string handle, CancellationToken ct = default) =>
         WithOwnerAsync(handle, async owner =>
@@ -87,9 +96,13 @@ public sealed class PublicPortfolioService(
 
     public Task<OpResult<SkillTimelineDto>> GetSkillTimelineAsync(string handle, Guid id, CancellationToken ct = default) =>
         WithOwnerAsync(handle, async owner =>
-            await IsPublishedSkillAsync(owner, id, ct)
-                ? await skills.GetTimelineAsync(owner, id, ct)
-                : OpResult<SkillTimelineDto>.NotFound(), ct);
+        {
+            if (!await IsPublishedSkillAsync(owner, id, ct)) return OpResult<SkillTimelineDto>.NotFound();
+            var scope = await ScopeAsync(owner, ct);
+            var r = await skills.GetTimelineAsync(owner, id, ct);
+            if (r.IsOk) r.Value!.Entries = [.. r.Value.Entries.Where(scope.Shows)];
+            return r;
+        }, ct);
 
     public Task<OpResult<SkillMaturityDto>> GetSkillMaturityAsync(string handle, Guid id, CancellationToken ct = default) =>
         WithOwnerAsync(handle, async owner =>
@@ -100,37 +113,41 @@ public sealed class PublicPortfolioService(
     public Task<OpResult<List<ExperienceItemDto>>> GetExperienceAsync(string handle, CancellationToken ct = default) =>
         WithOwnerAsync(handle, async owner =>
         {
+            var scope = await ScopeAsync(owner, ct);
             var experience = (await resume.GetExperienceAsync(owner, ct)).Value!;
-            var publishedProjectIds = (await projects.ListAsync(owner, null, ct)).Value!.Where(IsPublished).Select(p => p.Id).ToHashSet();
-            return OpResult<List<ExperienceItemDto>>.Ok([.. experience.Where(x => IsPublishedExperience(x, publishedProjectIds))]);
+            return OpResult<List<ExperienceItemDto>>.Ok([.. experience.Where(scope.Shows)]);
         }, ct);
 
     public Task<OpResult<List<MediaDto>>> ListMediaAsync(string handle, CancellationToken ct = default) =>
         WithOwnerAsync(handle, async owner =>
         {
+            var scope = await ScopeAsync(owner, ct);
             var r = await media.ListAsync(owner, ct);
-            return r.IsOk ? OpResult<List<MediaDto>>.Ok([.. r.Value!.Where(IsPublished)]) : r;
+            return r.IsOk ? OpResult<List<MediaDto>>.Ok([.. r.Value!.Where(IsPublished).Select(scope.Strip)]) : r;
         }, ct);
 
     public Task<OpResult<MediaDto>> GetMediaAsync(string handle, Guid id, CancellationToken ct = default) =>
         WithOwnerAsync(handle, async owner =>
         {
             var r = await media.GetAsync(owner, id, ct);
-            return r.IsOk && !IsPublished(r.Value!) ? OpResult<MediaDto>.NotFound() : r;
+            if (!r.IsOk) return r;
+            return IsPublished(r.Value!) ? OpResult<MediaDto>.Ok((await ScopeAsync(owner, ct)).Strip(r.Value!)) : OpResult<MediaDto>.NotFound();
         }, ct);
 
     public Task<OpResult<List<ArtifactDto>>> ListArtifactsAsync(string handle, CancellationToken ct = default) =>
         WithOwnerAsync(handle, async owner =>
         {
+            var scope = await ScopeAsync(owner, ct);
             var r = await artifacts.ListAsync(owner, ct);
-            return r.IsOk ? OpResult<List<ArtifactDto>>.Ok([.. r.Value!.Where(IsPublished)]) : r;
+            return r.IsOk ? OpResult<List<ArtifactDto>>.Ok([.. r.Value!.Where(IsPublished).Select(scope.Strip)]) : r;
         }, ct);
 
     public Task<OpResult<ArtifactDto>> GetArtifactAsync(string handle, Guid id, CancellationToken ct = default) =>
         WithOwnerAsync(handle, async owner =>
         {
             var r = await artifacts.GetAsync(owner, id, ct);
-            return r.IsOk && !IsPublished(r.Value!) ? OpResult<ArtifactDto>.NotFound() : r;
+            if (!r.IsOk) return r;
+            return IsPublished(r.Value!) ? OpResult<ArtifactDto>.Ok((await ScopeAsync(owner, ct)).Strip(r.Value!)) : OpResult<ArtifactDto>.NotFound();
         }, ct);
 
     /// <summary>Resolves the published handle to its owner and runs <paramref name="inner"/> with the owner id;
@@ -143,20 +160,55 @@ public sealed class PublicPortfolioService(
         return profile is null ? OpResult<T>.NotFound() : await inner(profile.OwnerPrincipalId);
     }
 
+    private async Task<PublicScope> ScopeAsync(Guid owner, CancellationToken ct) =>
+        PublicScope.Of((await engagements.ListAsync(owner, ct)).Value!, (await projects.ListAsync(owner, null, ct)).Value!);
+
     private async Task<bool> IsPublishedSkillAsync(Guid owner, Guid id, CancellationToken ct)
     {
         var s = await skills.GetAsync(owner, id, ct);
         return s.IsOk && IsPublished(s.Value!);
     }
 
-    private static bool IsPublished(ProjectDto p) => p.Status != ProjectStatus.Archived;
-
     private static bool IsPublished(SkillDto s) => !s.Retired;
 
-    private static bool IsPublished(MediaDto m) => !m.Archived;
+    private static bool IsPublished(MediaDto m) => m.IsPublished && !m.Archived;
 
-    private static bool IsPublished(ArtifactDto a) => !a.Archived;
+    private static bool IsPublished(ArtifactDto a) => a.IsPublished && !a.Archived;
 
-    private static bool IsPublishedExperience(ExperienceItemDto x, HashSet<Guid> publishedProjectIds) =>
-        x.Kind == ExperienceKind.Engagement || publishedProjectIds.Contains(x.Id);
+    private sealed record PublicScope(HashSet<Guid> Engagements, HashSet<Guid> Projects)
+    {
+        public static PublicScope Of(IEnumerable<EngagementDto> engagements, IEnumerable<ProjectDto> projects)
+        {
+            var publicEngagements = engagements.Where(e => e.IsPublished).Select(e => e.Id).ToHashSet();
+            var publicProjects = projects
+                .Where(p => p.IsPublished && p.Status != ProjectStatus.Archived
+                    && (p.EngagementId is not Guid eid || publicEngagements.Contains(eid)))
+                .Select(p => p.Id)
+                .ToHashSet();
+            return new PublicScope(publicEngagements, publicProjects);
+        }
+
+        public bool Shows(ExperienceItemDto x) =>
+            (x.Kind == ExperienceKind.Engagement ? Engagements : Projects).Contains(x.Id);
+
+        public bool Shows(SkillTimelineEntryDto e) => e.ContextKind switch
+        {
+            SkillContextKind.InEngagement => e.ContextId is Guid id && Engagements.Contains(id),
+            SkillContextKind.InProject => e.ContextId is Guid id && Projects.Contains(id),
+            _ => true,
+        };
+
+        public MediaDto Strip(MediaDto m)
+        {
+            m.LinkedProjects = [.. m.LinkedProjects.Where(l => Projects.Contains(l.ProjectId))];
+            return m;
+        }
+
+        public ArtifactDto Strip(ArtifactDto a)
+        {
+            a.LinkedProjectIds = [.. a.LinkedProjectIds.Where(Projects.Contains)];
+            a.LinkedEngagementIds = [.. a.LinkedEngagementIds.Where(Engagements.Contains)];
+            return a;
+        }
+    }
 }

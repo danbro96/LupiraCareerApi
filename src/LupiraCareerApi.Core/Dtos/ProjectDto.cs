@@ -26,5 +26,7 @@ public sealed class ProjectDto
 
     public required ProjectStatus Status { get; set; }
 
+    public required bool IsPublished { get; set; }
+
     public required IReadOnlyList<Guid> SkillIds { get; set; }
 }

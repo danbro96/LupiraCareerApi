@@ -41,4 +41,7 @@ public sealed class ArtifactsHandler(CurrentUser user, ArtifactService artifacts
 
     public async Task<Results<Ok<ArtifactDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> ArchiveAsync(Guid id, CancellationToken ct) =>
         OpResultMap.OkNotFoundProblem(await artifacts.ArchiveAsync((await user.GetAsync(ct)).Id, id, null, ct));
+
+    public async Task<Results<Ok<ArtifactDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> SetPublishedAsync(Guid id, bool published, CancellationToken ct) =>
+        OpResultMap.OkNotFoundProblem(await artifacts.SetPublishedAsync((await user.GetAsync(ct)).Id, id, published, ct));
 }

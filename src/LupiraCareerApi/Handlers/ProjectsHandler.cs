@@ -46,4 +46,7 @@ public sealed class ProjectsHandler(CurrentUser user, ProjectService projects, A
 
     public async Task<Results<Ok<List<MediaDto>>, ProblemHttpResult, UnauthorizedHttpResult>> MediaAsync(Guid id, CancellationToken ct) =>
         OpResultMap.OkProblem(await media.ForProjectAsync((await user.GetAsync(ct)).Id, id, ct));
+
+    public async Task<Results<Ok<ProjectDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> SetPublishedAsync(Guid id, bool published, CancellationToken ct) =>
+        OpResultMap.OkNotFoundProblem(await projects.SetPublishedAsync((await user.GetAsync(ct)).Id, id, published, ct));
 }

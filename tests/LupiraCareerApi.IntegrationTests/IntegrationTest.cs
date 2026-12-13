@@ -86,6 +86,13 @@ public abstract class IntegrationTest(CareerApiTestFactory factory) : IAsyncLife
         return (await resp.Content.ReadFromJsonAsync<ArtifactDto>(TestJson.Options))!;
     }
 
+    protected static async Task<HttpResponseMessage> PublishItemAsync(HttpClient api, string collection, Guid id)
+    {
+        var resp = await api.PostAsync($"/{collection}/{id}/publish", null);
+        resp.EnsureSuccessStatusCode();
+        return resp;
+    }
+
     protected static async Task<MediaDto> RegisterMediaAsync(HttpClient api, string blobRef = "career/hero.png", string mimeType = "image/png")
     {
         var req = new RegisterMediaRequest { BlobRef = blobRef, MimeType = mimeType, Width = 1200, Height = 630, AltText = "Hero", Caption = null };

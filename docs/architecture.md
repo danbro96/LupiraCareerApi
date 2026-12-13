@@ -50,6 +50,7 @@ classDiagram
         DateOnly? End
         TitleEpoch[] Titles
         Guid[] SkillIds
+        bool IsPublished
     }
     class Project {
         <<aggregate>>
@@ -59,6 +60,7 @@ classDiagram
         ProjectStatus Status
         Guid? EngagementId
         Guid[] SkillIds
+        bool IsPublished
     }
     class Skill {
         <<aggregate>>
@@ -82,6 +84,7 @@ classDiagram
         Guid[] LinkedProjectIds
         Guid[] LinkedEngagementIds
         ArtifactSkillLink[] LinkedSkills
+        bool IsPublished
     }
     class MediaAsset {
         <<aggregate>>
@@ -89,6 +92,7 @@ classDiagram
         string MimeType
         ProjectLink[] LinkedProjects
         Guid[] LinkedSkillIds
+        bool IsPublished
     }
     class ExperienceRow {
         <<read model>>
@@ -139,12 +143,17 @@ read-your-write.
 
 | Aggregate | What it is | Notable transitions |
 |---|---|---|
-| **Engagement** | A time-boxed relationship with an organization (employment / study / volunteer / hobby / open-source), carrying a history of job titles (`TitleEpoch`). | start/end, retitle, relocate, attach/detach skill |
-| **Project** | A piece of work, optionally filed under an engagement, with a lifecycle. | ship / shelve / archive, attach/detach skill |
+| **Engagement** | A time-boxed relationship with an organization (employment / study / volunteer / hobby / open-source), carrying a history of job titles (`TitleEpoch`). | start/end, retitle, relocate, attach/detach skill, publish/unpublish |
+| **Project** | A piece of work, optionally filed under an engagement, with a lifecycle. | ship / shelve / archive, attach/detach skill, publish/unpublish |
 | **Skill** | A competence whose maturity evolves through dated edge events. Self-referential (`ParentSkillId`) for skill hierarchies. | learn, apply, deepen, teach, reference, combine, retire |
 | **Goal** | A skill-development target. **Private by design** — never on a public path. | record progress, achieve (with evidence artifact), abandon |
-| **Artifact** | External evidence of work — repo, PR, talk, certification, paper — linkable to projects, skills, engagements (each link carries a role). | register, update, link/unlink, archive |
-| **MediaAsset** | An image/media blob illustrating projects and skills; `BlobRef` is the object-store key (blobs live on external object storage, not in Postgres). | register, link/unlink, replace, archive |
+| **Artifact** | External evidence of work — repo, PR, talk, certification, paper — linkable to projects, skills, engagements (each link carries a role). | register, update, link/unlink, archive, publish/unpublish |
+| **MediaAsset** | An image/media blob illustrating projects and skills; `BlobRef` is the object-store key (blobs live on external object storage, not in Postgres). | register, link/unlink, replace, archive, publish/unpublish |
+
+Engagements, projects, artifacts and media start **private**; publishing is separate from the lifecycle
+status. The public surface (`/public/{handle}`, `PublicPortfolioService`) shows an item only when it is
+published and not archived; a project also needs its engagement published. Links and skill-timeline
+entries that point at a hidden item are dropped from public responses.
 
 Enums (e.g. `EngagementKind`, `ProjectStatus`, `SkillCategory`, `Maturity` =
 `Aware → Working → Fluent → Expert → Teaching`) serialize **as strings**.

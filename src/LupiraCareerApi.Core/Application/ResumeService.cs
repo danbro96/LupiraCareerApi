@@ -12,7 +12,7 @@ using Marten;
 namespace LupiraCareerApi.Core.Application;
 
 /// <summary>Read-side composition for the owner: the unified experience timeline (engagements + projects) and the
-/// assembled résumé over all of their items. Public-facing selection is LupiraWeb's job, not this API's.</summary>
+/// assembled résumé over all of their items. Public selection lives in <see cref="PublicPortfolioService"/>.</summary>
 public sealed class ResumeService(IDocumentSession session)
 {
     public async Task<OpResult<List<ExperienceItemDto>>> GetExperienceAsync(Guid ownerId, CancellationToken ct = default)

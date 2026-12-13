@@ -84,6 +84,8 @@ public static class MartenRegistrations
         opts.Events.MapEventType<TitleRetired>("title_retired");
         opts.Events.MapEventType<EngagementSkillAttached>("engagement_skill_attached");
         opts.Events.MapEventType<EngagementSkillDetached>("engagement_skill_detached");
+        opts.Events.MapEventType<EngagementPublished>("engagement_published");
+        opts.Events.MapEventType<EngagementUnpublished>("engagement_unpublished");
 
         opts.Events.MapEventType<ProjectStarted>("project_started");
         opts.Events.MapEventType<ProjectRenamed>("project_renamed");
@@ -97,6 +99,8 @@ public static class MartenRegistrations
         opts.Events.MapEventType<ProjectArchived>("project_archived");
         opts.Events.MapEventType<ProjectSkillAttached>("project_skill_attached");
         opts.Events.MapEventType<ProjectSkillDetached>("project_skill_detached");
+        opts.Events.MapEventType<ProjectPublished>("project_published");
+        opts.Events.MapEventType<ProjectUnpublished>("project_unpublished");
 
         opts.Events.MapEventType<SkillRegistered>("skill_registered");
         opts.Events.MapEventType<SkillRenamed>("skill_renamed");
@@ -124,6 +128,8 @@ public static class MartenRegistrations
         opts.Events.MapEventType<ArtifactLinkedToEngagement>("artifact_linked_to_engagement");
         opts.Events.MapEventType<ArtifactUnlinked>("artifact_unlinked");
         opts.Events.MapEventType<ArtifactArchived>("artifact_archived");
+        opts.Events.MapEventType<ArtifactPublished>("artifact_published");
+        opts.Events.MapEventType<ArtifactUnpublished>("artifact_unpublished");
 
         opts.Events.MapEventType<MediaRegistered>("media_registered");
         opts.Events.MapEventType<MediaLinkedToProject>("media_linked_to_project");
@@ -131,5 +137,7 @@ public static class MartenRegistrations
         opts.Events.MapEventType<MediaUnlinked>("media_unlinked");
         opts.Events.MapEventType<MediaReplaced>("media_replaced");
         opts.Events.MapEventType<MediaArchived>("media_archived");
+        opts.Events.MapEventType<MediaPublished>("media_published");
+        opts.Events.MapEventType<MediaUnpublished>("media_unpublished");
     }
 }

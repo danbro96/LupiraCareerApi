@@ -18,6 +18,8 @@ public sealed class MediaDto
 
     public required bool Archived { get; set; }
 
+    public required bool IsPublished { get; set; }
+
     public required IReadOnlyList<ProjectLinkDto> LinkedProjects { get; set; }
 
     public required IReadOnlyList<Guid> LinkedSkillIds { get; set; }

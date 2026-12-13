@@ -51,6 +51,9 @@ public sealed class MediaService(IDocumentSession session)
     public Task<OpResult<MediaDto>> ArchiveAsync(Guid ownerId, Guid id, string? reason, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, new MediaArchived(id, reason, DateTimeOffset.UtcNow), ct);
 
+    public Task<OpResult<MediaDto>> SetPublishedAsync(Guid ownerId, Guid id, bool published, CancellationToken ct = default) =>
+        AppendAsync(ownerId, id, published ? new MediaPublished(id, DateTimeOffset.UtcNow) : new MediaUnpublished(id, DateTimeOffset.UtcNow), ct);
+
     private async Task<OpResult<MediaDto>> AppendAsync(Guid ownerId, Guid id, object @event, CancellationToken ct)
     {
         var m = await LoadOwnedAsync(ownerId, id, ct);

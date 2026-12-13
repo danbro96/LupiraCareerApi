@@ -21,6 +21,8 @@ public sealed class EngagementDto
 
     public string? Summary { get; set; }
 
+    public required bool IsPublished { get; set; }
+
     public string? CurrentTitle { get; set; }
 
     public required IReadOnlyList<TitleEpochDto> Titles { get; set; }

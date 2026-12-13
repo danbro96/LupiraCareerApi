@@ -18,6 +18,11 @@ public static class EngagementsEndpoints
         g.MapPatch("{id:guid}", (EngagementsHandler h, Guid id, UpdateEngagementRequest body, CancellationToken ct) => h.UpdateAsync(id, body, ct))
             .WithName("UpdateEngagement");
 
+        g.MapPost("{id:guid}/publish", (EngagementsHandler h, Guid id, CancellationToken ct) => h.SetPublishedAsync(id, true, ct))
+            .WithName("PublishEngagement");
+        g.MapPost("{id:guid}/unpublish", (EngagementsHandler h, Guid id, CancellationToken ct) => h.SetPublishedAsync(id, false, ct))
+            .WithName("UnpublishEngagement");
+
         g.MapPost("{id:guid}/titles", (EngagementsHandler h, Guid id, AssumeTitleRequest body, CancellationToken ct) => h.AssumeTitleAsync(id, body, ct))
             .WithName("AssumeEngagementTitle");
         g.MapPatch("{id:guid}/titles/{titleId:guid}", (EngagementsHandler h, Guid id, Guid titleId, UpdateTitleRequest body, CancellationToken ct) => h.UpdateTitleAsync(id, titleId, body, ct))

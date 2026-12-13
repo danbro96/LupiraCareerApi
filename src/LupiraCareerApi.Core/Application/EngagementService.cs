@@ -75,6 +75,9 @@ public sealed class EngagementService(IDocumentSession session)
     public Task<OpResult<EngagementDto>> DetachSkillAsync(Guid ownerId, Guid id, Guid skillId, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, new EngagementSkillDetached(id, skillId), ct);
 
+    public Task<OpResult<EngagementDto>> SetPublishedAsync(Guid ownerId, Guid id, bool published, CancellationToken ct = default) =>
+        AppendAsync(ownerId, id, published ? new EngagementPublished(id) : new EngagementUnpublished(id), ct);
+
     private async Task<OpResult<EngagementDto>> AppendAsync(Guid ownerId, Guid id, object @event, CancellationToken ct)
     {
         var e = await LoadOwnedAsync(ownerId, id, ct);

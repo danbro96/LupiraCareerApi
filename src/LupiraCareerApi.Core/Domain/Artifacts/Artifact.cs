@@ -24,6 +24,8 @@ public class Artifact
 
     public bool Archived { get; set; }
 
+    public bool IsPublished { get; set; }
+
     public List<Guid> LinkedProjectIds { get; set; } = new();
 
     public List<Guid> LinkedEngagementIds { get; set; } = new();
@@ -83,4 +85,8 @@ public class Artifact
     }
 
     public void Apply(ArtifactArchived _) => Archived = true;
+
+    public void Apply(ArtifactPublished _) => IsPublished = true;
+
+    public void Apply(ArtifactUnpublished _) => IsPublished = false;
 }

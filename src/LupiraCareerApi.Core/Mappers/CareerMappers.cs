@@ -24,6 +24,7 @@ public static class CareerMappers
         End = e.End,
         Location = e.Location,
         Summary = e.Summary,
+        IsPublished = e.IsPublished,
         CurrentTitle = e.CurrentTitle,
         Titles = [.. e.Titles.Select(t => new TitleEpochDto { TitleId = t.TitleId, Text = t.Text, From = t.From, To = t.To })],
         SkillIds = [.. e.SkillIds],
@@ -42,6 +43,7 @@ public static class CareerMappers
         End = p.End,
         Outcome = p.Outcome,
         Status = p.Status,
+        IsPublished = p.IsPublished,
         SkillIds = [.. p.SkillIds],
     };
 
@@ -80,6 +82,7 @@ public static class CareerMappers
         Description = a.Description,
         ProducedOn = a.ProducedOn,
         Archived = a.Archived,
+        IsPublished = a.IsPublished,
         LinkedProjectIds = [.. a.LinkedProjectIds],
         LinkedEngagementIds = [.. a.LinkedEngagementIds],
         LinkedSkills = [.. a.LinkedSkills.Select(ToDto)],
@@ -95,6 +98,7 @@ public static class CareerMappers
         AltText = m.AltText,
         Caption = m.Caption,
         Archived = m.Archived,
+        IsPublished = m.IsPublished,
         LinkedProjects = [.. m.LinkedProjects.Select(ToDto)],
         LinkedSkillIds = [.. m.LinkedSkillIds],
     };

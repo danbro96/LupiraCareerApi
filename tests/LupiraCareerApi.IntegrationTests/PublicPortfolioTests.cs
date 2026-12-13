@@ -8,7 +8,7 @@ using Xunit;
 namespace LupiraCareerApi.IntegrationTests;
 
 /// <summary>The public, handle-addressed read surface: owner resolved from a published handle (not the caller),
-/// goals never exposed, archived/retired items filtered, unpublished/unknown handles indistinguishable (404).</summary>
+/// goals never exposed, private, archived and retired items filtered, unpublished/unknown handles indistinguishable (404).</summary>
 public class PublicPortfolioTests(CareerApiTestFactory f) : IntegrationTest(f)
 {
     [Fact]
@@ -17,8 +17,8 @@ public class PublicPortfolioTests(CareerApiTestFactory f) : IntegrationTest(f)
         var owner = Factory.ApiClient("anna@strivo.se");
         await PublishAsync(owner, "anna");
         var org = await CreateOrganizationAsync(owner, "Strivo AB");
-        await CreateEngagementAsync(owner, org.Id);
-        await CreateProjectAsync(owner, "Rebuild");
+        await PublishItemAsync(owner, "engagements", (await CreateEngagementAsync(owner, org.Id)).Id);
+        await PublishItemAsync(owner, "projects", (await CreateProjectAsync(owner, "Rebuild")).Id);
         await RegisterSkillAsync(owner, "C#");
 
         // A different principal entirely — the public surface is gated, not owner-scoped.
@@ -41,6 +41,7 @@ public class PublicPortfolioTests(CareerApiTestFactory f) : IntegrationTest(f)
         var owner = Factory.ApiClient("anna@strivo.se");
         await PublishAsync(owner, "anna");
         var project = await CreateProjectAsync(owner);
+        await PublishItemAsync(owner, "projects", project.Id);
         (await owner.PatchAsJsonAsync($"/projects/{project.Id}", new UpdateProjectRequest { Narrative = "## Approach" }, TestJson.Options)).EnsureSuccessStatusCode();
 
         var got = await Factory.ApiClient("svc@lupira.local").GetFromJsonAsync<ProjectDto>($"/public/anna/projects/{project.Id}", TestJson.Options);
@@ -89,6 +90,8 @@ public class PublicPortfolioTests(CareerApiTestFactory f) : IntegrationTest(f)
 
         var live = await CreateProjectAsync(owner, "Live");
         var archived = await CreateProjectAsync(owner, "Old");
+        await PublishItemAsync(owner, "projects", live.Id);
+        await PublishItemAsync(owner, "projects", archived.Id);
         (await owner.PostAsync($"/projects/{archived.Id}/archive", null)).EnsureSuccessStatusCode();
 
         var liveSkill = await RegisterSkillAsync(owner, "C#");

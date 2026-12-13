@@ -18,6 +18,11 @@ public static class MediaEndpoints
         g.MapDelete("{id:guid}", (MediaHandler h, Guid id, CancellationToken ct) => h.ArchiveAsync(id, ct))
             .WithName("ArchiveMedia");
 
+        g.MapPost("{id:guid}/publish", (MediaHandler h, Guid id, CancellationToken ct) => h.SetPublishedAsync(id, true, ct))
+            .WithName("PublishMedia");
+        g.MapPost("{id:guid}/unpublish", (MediaHandler h, Guid id, CancellationToken ct) => h.SetPublishedAsync(id, false, ct))
+            .WithName("UnpublishMedia");
+
         g.MapPut("{id:guid}/projects/{projectId:guid}", (MediaHandler h, Guid id, Guid projectId, MediaProjectRoleRequest body, CancellationToken ct) => h.LinkProjectAsync(id, projectId, body, ct))
             .WithName("LinkMediaToProject");
         g.MapDelete("{id:guid}/projects/{projectId:guid}", (MediaHandler h, Guid id, Guid projectId, CancellationToken ct) => h.UnlinkProjectAsync(id, projectId, ct))

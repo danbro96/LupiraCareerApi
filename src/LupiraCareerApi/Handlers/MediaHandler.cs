@@ -32,4 +32,7 @@ public sealed class MediaHandler(CurrentUser user, MediaService media)
 
     public async Task<Results<Ok<MediaDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> ArchiveAsync(Guid id, CancellationToken ct) =>
         OpResultMap.OkNotFoundProblem(await media.ArchiveAsync((await user.GetAsync(ct)).Id, id, null, ct));
+
+    public async Task<Results<Ok<MediaDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> SetPublishedAsync(Guid id, bool published, CancellationToken ct) =>
+        OpResultMap.OkNotFoundProblem(await media.SetPublishedAsync((await user.GetAsync(ct)).Id, id, published, ct));
 }

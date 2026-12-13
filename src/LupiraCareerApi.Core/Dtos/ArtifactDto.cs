@@ -18,6 +18,8 @@ public sealed class ArtifactDto
 
     public required bool Archived { get; set; }
 
+    public required bool IsPublished { get; set; }
+
     public required IReadOnlyList<Guid> LinkedProjectIds { get; set; }
 
     public required IReadOnlyList<Guid> LinkedEngagementIds { get; set; }

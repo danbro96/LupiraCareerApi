@@ -33,6 +33,8 @@ public class Project
 
     public ProjectStatus Status { get; set; } = ProjectStatus.Active;
 
+    public bool IsPublished { get; set; }
+
     public List<Guid> SkillIds { get; set; } = new();
 
     public void Apply(ProjectStarted e)
@@ -81,4 +83,8 @@ public class Project
     }
 
     public void Apply(ProjectSkillDetached e) => SkillIds.Remove(e.SkillId);
+
+    public void Apply(ProjectPublished _) => IsPublished = true;
+
+    public void Apply(ProjectUnpublished _) => IsPublished = false;
 }

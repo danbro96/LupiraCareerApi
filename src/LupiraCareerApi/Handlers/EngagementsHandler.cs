@@ -31,4 +31,7 @@ public sealed class EngagementsHandler(CurrentUser user, EngagementService engag
 
     public async Task<Results<Ok<EngagementDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> DetachSkillAsync(Guid id, Guid skillId, CancellationToken ct) =>
         OpResultMap.OkNotFoundProblem(await engagements.DetachSkillAsync((await user.GetAsync(ct)).Id, id, skillId, ct));
+
+    public async Task<Results<Ok<EngagementDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> SetPublishedAsync(Guid id, bool published, CancellationToken ct) =>
+        OpResultMap.OkNotFoundProblem(await engagements.SetPublishedAsync((await user.GetAsync(ct)).Id, id, published, ct));
 }
