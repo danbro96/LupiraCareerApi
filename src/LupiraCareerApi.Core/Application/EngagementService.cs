@@ -71,8 +71,12 @@ public sealed class EngagementService(IDocumentSession session)
         return await GetAsync(ownerId, id, ct);
     }
 
-    public Task<OpResult<EngagementDto>> AttachSkillAsync(Guid ownerId, Guid id, Guid skillId, DateOnly? on, CancellationToken ct = default) =>
-        AppendAsync(ownerId, id, new EngagementSkillAttached(id, skillId, on), ct);
+    public async Task<OpResult<EngagementDto>> AttachSkillAsync(Guid ownerId, Guid id, Guid skillId, DateOnly? on, CancellationToken ct = default)
+    {
+        if (await LoadOwnedAsync(ownerId, id, ct) is null) return OpResult<EngagementDto>.NotFound();
+        if (!await session.OwnsSkillAsync(ownerId, skillId, ct)) return OpResult<EngagementDto>.Invalid(Ownership.NotYourSkill);
+        return await AppendAsync(ownerId, id, new EngagementSkillAttached(id, skillId, on), ct);
+    }
 
     public Task<OpResult<EngagementDto>> DetachSkillAsync(Guid ownerId, Guid id, Guid skillId, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, new EngagementSkillDetached(id, skillId), ct);

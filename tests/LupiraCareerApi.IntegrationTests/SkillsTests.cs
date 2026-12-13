@@ -34,6 +34,26 @@ public class SkillsTests(CareerApiTestFactory f) : IntegrationTest(f)
     }
 
     [Fact]
+    public async Task A_parent_skill_must_be_yours_and_not_the_skill_or_its_sub_skill()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var othersSkill = await RegisterSkillAsync(Factory.ApiClient("bob@strivo.se"), ".NET");
+        foreach (var parentId in new[] { Guid.NewGuid(), othersSkill.Id })
+            Assert.Equal(HttpStatusCode.BadRequest, (await api.PostAsJsonAsync("/skills", new RegisterSkillRequest { Name = "C#", Category = SkillCategory.Language, Aliases = null, ParentSkillId = parentId }, TestJson.Options)).StatusCode);
+
+        var root = await RegisterSkillAsync(api, "Software Development");
+        var child = await RegisterSkillAsync(api, "C#");
+        var grandchild = await RegisterSkillAsync(api, "ASP.NET Core");
+        (await api.PatchAsJsonAsync($"/skills/{child.Id}", new UpdateSkillRequest { ParentSkillId = root.Id }, TestJson.Options)).EnsureSuccessStatusCode();
+        (await api.PatchAsJsonAsync($"/skills/{grandchild.Id}", new UpdateSkillRequest { ParentSkillId = child.Id }, TestJson.Options)).EnsureSuccessStatusCode();
+
+        foreach (var parentId in new[] { Guid.NewGuid(), othersSkill.Id, root.Id, grandchild.Id })
+            Assert.Equal(HttpStatusCode.BadRequest, (await api.PatchAsJsonAsync($"/skills/{root.Id}", new UpdateSkillRequest { ParentSkillId = parentId }, TestJson.Options)).StatusCode);
+        Assert.Null((await api.GetFromJsonAsync<SkillDto>($"/skills/{root.Id}", TestJson.Options))!.ParentSkillId);
+        Assert.Equal(2, (await api.GetFromJsonAsync<List<SkillDto>>("/skills", TestJson.Options))!.Count(s => s.ParentSkillId is not null));
+    }
+
+    [Fact]
     public async Task Aliases_are_deduplicated()
     {
         var api = Factory.ApiClient("anna@strivo.se");
@@ -119,6 +139,36 @@ public class SkillsTests(CareerApiTestFactory f) : IntegrationTest(f)
         await api.PostAsJsonAsync($"/skills/{skill.Id}/deepenings", new DeepenSkillRequest { OccurredOn = new DateOnly(2025, 11, 10), FromMaturity = Maturity.Working, ToMaturity = Maturity.Fluent, Note = null, Context = ctx, Evidence = null, Location = null }, TestJson.Options);
 
         Assert.Equal(HttpStatusCode.BadRequest, (await api.PutAsJsonAsync($"/skills/{skill.Id}/learnings", revision, TestJson.Options)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Edges_in_a_project_or_engagement_that_is_not_yours_are_rejected()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var bob = Factory.ApiClient("bob@strivo.se");
+        var skill = await RegisterSkillAsync(api, "Kafka");
+        var day = new DateOnly(2020, 1, 1);
+        SkillEdgeContext[] contexts =
+        [
+            SkillEdgeContext.InProject(Guid.NewGuid()),
+            SkillEdgeContext.InProject((await CreateProjectAsync(bob)).Id),
+            SkillEdgeContext.InEngagement(Guid.NewGuid()),
+            SkillEdgeContext.InEngagement((await CreateEngagementAsync(bob, (await CreateOrganizationAsync(bob)).Id)).Id),
+        ];
+
+        foreach (var ctx in contexts)
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, (await api.PostAsJsonAsync($"/skills/{skill.Id}/learnings", new LearnSkillRequest { OccurredOn = day, InitialMaturity = Maturity.Working, Context = ctx, Evidence = null, Location = null }, TestJson.Options)).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await api.PostAsJsonAsync($"/skills/{skill.Id}/applications", new ApplySkillRequest { OccurredOn = day, Intensity = Intensity.Core, Context = ctx, Evidence = null, Location = null }, TestJson.Options)).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await api.PostAsJsonAsync($"/skills/{skill.Id}/deepenings", new DeepenSkillRequest { OccurredOn = day, FromMaturity = Maturity.Working, ToMaturity = Maturity.Fluent, Note = null, Context = ctx, Evidence = null, Location = null }, TestJson.Options)).StatusCode);
+        }
+
+        (await api.PostAsJsonAsync($"/skills/{skill.Id}/learnings", new LearnSkillRequest { OccurredOn = day, InitialMaturity = Maturity.Working, Context = SkillEdgeContext.External("self-study"), Evidence = null, Location = null }, TestJson.Options)).EnsureSuccessStatusCode();
+        foreach (var ctx in contexts)
+            Assert.Equal(HttpStatusCode.BadRequest, (await api.PutAsJsonAsync($"/skills/{skill.Id}/learnings", new LearnSkillRequest { OccurredOn = day, InitialMaturity = Maturity.Working, Context = ctx, Evidence = null, Location = null }, TestJson.Options)).StatusCode);
+
+        var learned = Assert.Single((await api.GetFromJsonAsync<SkillTimeline>($"/skills/{skill.Id}/timeline", TestJson.Options))!.Entries);
+        Assert.Equal("self-study", learned.ContextLabel);
     }
 
     [Fact]

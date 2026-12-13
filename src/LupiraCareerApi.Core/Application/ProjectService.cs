@@ -71,8 +71,12 @@ public sealed class ProjectService(IDocumentSession session)
     public Task<OpResult<ProjectDto>> ArchiveAsync(Guid ownerId, Guid id, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, new ProjectArchived(id), ct);
 
-    public Task<OpResult<ProjectDto>> AttachSkillAsync(Guid ownerId, Guid id, Guid skillId, DateOnly? on, CancellationToken ct = default) =>
-        AppendAsync(ownerId, id, new ProjectSkillAttached(id, skillId, on), ct);
+    public async Task<OpResult<ProjectDto>> AttachSkillAsync(Guid ownerId, Guid id, Guid skillId, DateOnly? on, CancellationToken ct = default)
+    {
+        if (await LoadOwnedAsync(ownerId, id, ct) is null) return OpResult<ProjectDto>.NotFound();
+        if (!await session.OwnsSkillAsync(ownerId, skillId, ct)) return OpResult<ProjectDto>.Invalid(Ownership.NotYourSkill);
+        return await AppendAsync(ownerId, id, new ProjectSkillAttached(id, skillId, on), ct);
+    }
 
     public Task<OpResult<ProjectDto>> DetachSkillAsync(Guid ownerId, Guid id, Guid skillId, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, new ProjectSkillDetached(id, skillId), ct);

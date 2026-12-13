@@ -49,14 +49,26 @@ public sealed class ArtifactService(IDocumentSession session)
     public Task<OpResult<ArtifactDto>> UpdateAsync(Guid ownerId, Guid id, string? url, string? title, string? description, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, new ArtifactUpdated(id, url, title, description, DateTimeOffset.UtcNow), ct);
 
-    public Task<OpResult<ArtifactDto>> LinkToProjectAsync(Guid ownerId, Guid id, Guid projectId, CancellationToken ct = default) =>
-        AppendAsync(ownerId, id, new ArtifactLinkedToProject(id, projectId, DateTimeOffset.UtcNow), ct);
+    public async Task<OpResult<ArtifactDto>> LinkToProjectAsync(Guid ownerId, Guid id, Guid projectId, CancellationToken ct = default)
+    {
+        if (await LoadOwnedAsync(ownerId, id, ct) is null) return OpResult<ArtifactDto>.NotFound();
+        if (!await session.OwnsProjectAsync(ownerId, projectId, ct)) return OpResult<ArtifactDto>.Invalid(Ownership.NotYourProject);
+        return await AppendAsync(ownerId, id, new ArtifactLinkedToProject(id, projectId, DateTimeOffset.UtcNow), ct);
+    }
 
-    public Task<OpResult<ArtifactDto>> LinkToSkillAsync(Guid ownerId, Guid id, Guid skillId, ArtifactRole role, CancellationToken ct = default) =>
-        AppendAsync(ownerId, id, new ArtifactLinkedToSkill(id, skillId, role, DateTimeOffset.UtcNow), ct);
+    public async Task<OpResult<ArtifactDto>> LinkToSkillAsync(Guid ownerId, Guid id, Guid skillId, ArtifactRole role, CancellationToken ct = default)
+    {
+        if (await LoadOwnedAsync(ownerId, id, ct) is null) return OpResult<ArtifactDto>.NotFound();
+        if (!await session.OwnsSkillAsync(ownerId, skillId, ct)) return OpResult<ArtifactDto>.Invalid(Ownership.NotYourSkill);
+        return await AppendAsync(ownerId, id, new ArtifactLinkedToSkill(id, skillId, role, DateTimeOffset.UtcNow), ct);
+    }
 
-    public Task<OpResult<ArtifactDto>> LinkToEngagementAsync(Guid ownerId, Guid id, Guid engagementId, CancellationToken ct = default) =>
-        AppendAsync(ownerId, id, new ArtifactLinkedToEngagement(id, engagementId, DateTimeOffset.UtcNow), ct);
+    public async Task<OpResult<ArtifactDto>> LinkToEngagementAsync(Guid ownerId, Guid id, Guid engagementId, CancellationToken ct = default)
+    {
+        if (await LoadOwnedAsync(ownerId, id, ct) is null) return OpResult<ArtifactDto>.NotFound();
+        if (!await session.OwnsEngagementAsync(ownerId, engagementId, ct)) return OpResult<ArtifactDto>.Invalid(Ownership.NotYourEngagement);
+        return await AppendAsync(ownerId, id, new ArtifactLinkedToEngagement(id, engagementId, DateTimeOffset.UtcNow), ct);
+    }
 
     public Task<OpResult<ArtifactDto>> UnlinkAsync(Guid ownerId, Guid id, ArtifactTargetKind targetKind, Guid targetId, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, new ArtifactUnlinked(id, targetKind, targetId, DateTimeOffset.UtcNow), ct);

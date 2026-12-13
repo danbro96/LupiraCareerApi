@@ -55,11 +55,19 @@ public sealed class MediaService(IDocumentSession session, IMediaStore store)
         return OpResult<MediaUploadDto>.Ok(new MediaUploadDto { BlobRef = blobRef, UploadUrl = url.ToString(), ExpiresAt = expiresAt });
     }
 
-    public Task<OpResult<MediaDto>> LinkToProjectAsync(Guid ownerId, Guid id, Guid projectId, MediaRole role, CancellationToken ct = default) =>
-        AppendAsync(ownerId, id, new MediaLinkedToProject(id, projectId, role, DateTimeOffset.UtcNow), ct);
+    public async Task<OpResult<MediaDto>> LinkToProjectAsync(Guid ownerId, Guid id, Guid projectId, MediaRole role, CancellationToken ct = default)
+    {
+        if (await LoadOwnedAsync(ownerId, id, ct) is null) return OpResult<MediaDto>.NotFound();
+        if (!await session.OwnsProjectAsync(ownerId, projectId, ct)) return OpResult<MediaDto>.Invalid(Ownership.NotYourProject);
+        return await AppendAsync(ownerId, id, new MediaLinkedToProject(id, projectId, role, DateTimeOffset.UtcNow), ct);
+    }
 
-    public Task<OpResult<MediaDto>> LinkToSkillAsync(Guid ownerId, Guid id, Guid skillId, string? note, CancellationToken ct = default) =>
-        AppendAsync(ownerId, id, new MediaLinkedToSkill(id, skillId, note, DateTimeOffset.UtcNow), ct);
+    public async Task<OpResult<MediaDto>> LinkToSkillAsync(Guid ownerId, Guid id, Guid skillId, string? note, CancellationToken ct = default)
+    {
+        if (await LoadOwnedAsync(ownerId, id, ct) is null) return OpResult<MediaDto>.NotFound();
+        if (!await session.OwnsSkillAsync(ownerId, skillId, ct)) return OpResult<MediaDto>.Invalid(Ownership.NotYourSkill);
+        return await AppendAsync(ownerId, id, new MediaLinkedToSkill(id, skillId, note, DateTimeOffset.UtcNow), ct);
+    }
 
     public Task<OpResult<MediaDto>> UnlinkAsync(Guid ownerId, Guid id, MediaTargetKind targetKind, Guid targetId, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, new MediaUnlinked(id, targetKind, targetId, DateTimeOffset.UtcNow), ct);

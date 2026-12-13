@@ -45,6 +45,18 @@ public class MediaTests(CareerApiTestFactory f) : IntegrationTest(f)
     }
 
     [Fact]
+    public async Task Linking_a_project_that_is_not_yours_is_rejected()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var media = await RegisterMediaAsync(api);
+        var othersProject = await CreateProjectAsync(Factory.ApiClient("bob@strivo.se"));
+
+        foreach (var projectId in new[] { Guid.NewGuid(), othersProject.Id })
+            Assert.Equal(HttpStatusCode.BadRequest, (await api.PutAsJsonAsync($"/media/{media.Id}/projects/{projectId}", new MediaProjectRoleRequest { Role = MediaRole.Hero }, TestJson.Options)).StatusCode);
+        Assert.Empty((await api.GetFromJsonAsync<MediaDto>($"/media/{media.Id}", TestJson.Options))!.LinkedProjects);
+    }
+
+    [Fact]
     public async Task Link_and_unlink_a_skill()
     {
         var api = Factory.ApiClient("anna@strivo.se");
@@ -56,6 +68,18 @@ public class MediaTests(CareerApiTestFactory f) : IntegrationTest(f)
 
         var unlinked = await (await api.DeleteAsync($"/media/{media.Id}/skills/{skill.Id}")).Content.ReadFromJsonAsync<MediaDto>(TestJson.Options);
         Assert.DoesNotContain(skill.Id, unlinked!.LinkedSkillIds);
+    }
+
+    [Fact]
+    public async Task Linking_a_skill_that_is_not_yours_is_rejected()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var media = await RegisterMediaAsync(api);
+        var othersSkill = await RegisterSkillAsync(Factory.ApiClient("bob@strivo.se"));
+
+        foreach (var skillId in new[] { Guid.NewGuid(), othersSkill.Id })
+            Assert.Equal(HttpStatusCode.BadRequest, (await api.PutAsync($"/media/{media.Id}/skills/{skillId}", null)).StatusCode);
+        Assert.Empty((await api.GetFromJsonAsync<MediaDto>($"/media/{media.Id}", TestJson.Options))!.LinkedSkillIds);
     }
 
     [Fact]

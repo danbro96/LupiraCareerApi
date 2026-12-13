@@ -66,6 +66,37 @@ public class ArtifactsTests(CareerApiTestFactory f) : IntegrationTest(f)
     }
 
     [Fact]
+    public async Task Linking_a_skill_that_is_not_yours_is_rejected()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var artifact = await RegisterArtifactAsync(api);
+        var othersSkill = await RegisterSkillAsync(Factory.ApiClient("bob@strivo.se"));
+
+        foreach (var skillId in new[] { Guid.NewGuid(), othersSkill.Id })
+            Assert.Equal(HttpStatusCode.BadRequest, (await api.PutAsJsonAsync($"/artifacts/{artifact.Id}/skills/{skillId}", new ArtifactSkillRoleRequest { Role = ArtifactRole.Output }, TestJson.Options)).StatusCode);
+        Assert.Empty((await api.GetFromJsonAsync<ArtifactDto>($"/artifacts/{artifact.Id}", TestJson.Options))!.LinkedSkills);
+    }
+
+    [Fact]
+    public async Task Linking_a_project_or_engagement_that_is_not_yours_is_rejected()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var bob = Factory.ApiClient("bob@strivo.se");
+        var artifact = await RegisterArtifactAsync(api);
+        var othersProject = await CreateProjectAsync(bob);
+        var othersEngagement = await CreateEngagementAsync(bob, (await CreateOrganizationAsync(bob)).Id);
+
+        foreach (var projectId in new[] { Guid.NewGuid(), othersProject.Id })
+            Assert.Equal(HttpStatusCode.BadRequest, (await api.PutAsync($"/artifacts/{artifact.Id}/projects/{projectId}", null)).StatusCode);
+        foreach (var engagementId in new[] { Guid.NewGuid(), othersEngagement.Id })
+            Assert.Equal(HttpStatusCode.BadRequest, (await api.PutAsync($"/artifacts/{artifact.Id}/engagements/{engagementId}", null)).StatusCode);
+
+        var got = await api.GetFromJsonAsync<ArtifactDto>($"/artifacts/{artifact.Id}", TestJson.Options);
+        Assert.Empty(got!.LinkedProjectIds);
+        Assert.Empty(got.LinkedEngagementIds);
+    }
+
+    [Fact]
     public async Task Link_and_unlink_an_engagement()
     {
         var api = Factory.ApiClient("anna@strivo.se");

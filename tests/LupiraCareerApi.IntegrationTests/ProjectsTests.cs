@@ -105,6 +105,18 @@ public class ProjectsTests(CareerApiTestFactory f) : IntegrationTest(f)
     }
 
     [Fact]
+    public async Task Attaching_a_skill_that_is_not_yours_is_rejected()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var project = await CreateProjectAsync(api);
+        var othersSkill = await RegisterSkillAsync(Factory.ApiClient("bob@strivo.se"));
+
+        foreach (var skillId in new[] { Guid.NewGuid(), othersSkill.Id })
+            Assert.Equal(HttpStatusCode.BadRequest, (await api.PutAsync($"/projects/{project.Id}/skills/{skillId}", null)).StatusCode);
+        Assert.Empty((await api.GetFromJsonAsync<ProjectDto>($"/projects/{project.Id}", TestJson.Options))!.SkillIds);
+    }
+
+    [Fact]
     public async Task List_filtered_by_engagement()
     {
         var api = Factory.ApiClient("anna@strivo.se");
