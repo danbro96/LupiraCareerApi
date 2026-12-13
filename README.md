@@ -44,14 +44,16 @@ The full contract is served by the running app:
 
 An MCP server exposing the career graph as agent tools, each scoped to the authenticated caller:
 - Engagements: `list_engagements`, `create_engagement`, `update_engagement`, `assume_title`, `update_title`,
-  `attach_engagement_skill`, `detach_engagement_skill`
+  `attach_engagement_skill`, `detach_engagement_skill`, `discard_engagement`
 - Projects: `list_projects`, `create_project`, `update_project`, `ship_project`, `shelve_project`,
   `archive_project`, `set_project_engagement`, `attach_project_skill`, `detach_project_skill`
-- Skills: `list_skills`, `create_skill`, `record_skill_application`
-- Organizations: `list_organizations`, `create_organization`
-- `get_resume`
+- Skills: `list_skills`, `create_skill`, `update_skill`, `add_skill_alias`, `retire_skill`, `learn_skill`,
+  `deepen_skill`, `record_skill_application`
+- Artifacts: `list_artifacts`, `register_artifact`, `link_artifact`, `unlink_artifact`
+- Organizations: `list_organizations`, `create_organization`, `update_organization`
+- Profile and portfolio: `update_profile`, `set_published`, `get_resume`
 
- Because the agent acts as a real principal, it is recommended to keep this surface on a
+Because the agent acts as a real principal, it is recommended to keep this surface on a
 trusted network rather than the public internet.
 
 ## Getting started

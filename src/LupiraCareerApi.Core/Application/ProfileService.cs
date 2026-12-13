@@ -42,5 +42,31 @@ public sealed class ProfileService(IDocumentSession session)
         return OpResult<ProfileDto>.Ok(p.ToDto());
     }
 
+    public async Task<OpResult<ProfileDto>> ReviseAsync(Guid ownerId, ReviseProfileRequest r, CancellationToken ct = default)
+    {
+        if (r.FullName is not null && string.IsNullOrWhiteSpace(r.FullName)) return OpResult<ProfileDto>.Invalid("FullName cannot be cleared.");
+
+        var p = await session.Query<Profile>().FirstOrDefaultAsync(x => x.OwnerPrincipalId == ownerId, ct);
+        if (p is null)
+        {
+            if (r.FullName is null) return OpResult<ProfileDto>.Invalid("FullName is required for a new profile.");
+            p = new Profile { Id = Guid.NewGuid(), OwnerPrincipalId = ownerId };
+        }
+
+        if (r.FullName is not null) p.FullName = r.FullName.Trim();
+        p.Tagline = Revise(p.Tagline, r.Tagline);
+        p.Bio = Revise(p.Bio, r.Bio);
+        p.Location = Revise(p.Location, r.Location);
+        p.GithubUrl = Revise(p.GithubUrl, r.GithubUrl);
+        p.LinkedInUrl = Revise(p.LinkedInUrl, r.LinkedInUrl);
+        p.WebsiteUrl = Revise(p.WebsiteUrl, r.WebsiteUrl);
+        session.Store(p);
+        await session.SaveChangesAsync(ct);
+        return OpResult<ProfileDto>.Ok(p.ToDto());
+    }
+
+    private static string? Revise(string? current, string? given) =>
+        given is null ? current : string.IsNullOrWhiteSpace(given) ? null : given;
+
     private static ProfileDto Empty(Guid ownerId) => new() { OwnerPrincipalId = ownerId, FullName = string.Empty };
 }

@@ -50,6 +50,8 @@ public class Engagement
 
     public void Apply(EngagementEnded e) => End = e.EndDate;
 
+    public void Apply(EngagementStartCorrected e) => Start = e.NewStartDate;
+
     public void Apply(EngagementSummaryRevised e) => Summary = e.Summary;
 
     public void Apply(EngagementRelocated e) => Location = e.NewLocation;
@@ -93,4 +95,6 @@ public class Engagement
     public void Apply(EngagementPublished _) => IsPublished = true;
 
     public void Apply(EngagementUnpublished _) => IsPublished = false;
+
+    public bool ShouldDelete(EngagementDiscarded _) => true;
 }

@@ -10,11 +10,14 @@ public sealed partial class ExperienceProjection : MultiStreamProjection<Experie
     {
         Identity<EngagementStarted>(e => e.EngagementId);
         Identity<EngagementEnded>(e => e.EngagementId);
+        Identity<EngagementStartCorrected>(e => e.EngagementId);
+        Identity<EngagementDiscarded>(e => e.EngagementId);
         Identity<EngagementRelocated>(e => e.EngagementId);
         Identity<EngagementSkillAttached>(e => e.EngagementId);
         Identity<EngagementSkillDetached>(e => e.EngagementId);
 
         Identity<ProjectStarted>(e => e.ProjectId);
+        Identity<ProjectStartCorrected>(e => e.ProjectId);
         Identity<ProjectShipped>(e => e.ProjectId);
         Identity<ProjectShelved>(e => e.ProjectId);
         Identity<ProjectSkillAttached>(e => e.ProjectId);
@@ -45,6 +48,10 @@ public sealed partial class ExperienceProjection : MultiStreamProjection<Experie
 
     public void Apply(EngagementEnded e, ExperienceRow row) => row.EndDate = e.EndDate;
 
+    public void Apply(EngagementStartCorrected e, ExperienceRow row) => row.OccurredOn = e.NewStartDate;
+
+    public bool ShouldDelete(EngagementDiscarded _) => true;
+
     public void Apply(EngagementRelocated e, ExperienceRow row) => row.Location = e.NewLocation;
 
     public void Apply(EngagementSkillAttached e, ExperienceRow row)
@@ -55,6 +62,8 @@ public sealed partial class ExperienceProjection : MultiStreamProjection<Experie
 
     public void Apply(EngagementSkillDetached e, ExperienceRow row) =>
         row.SkillIds.Remove(e.SkillId);
+
+    public void Apply(ProjectStartCorrected e, ExperienceRow row) => row.OccurredOn = e.NewStartDate;
 
     public void Apply(ProjectShipped e, ExperienceRow row) => row.EndDate = e.ShippedOn;
 

@@ -51,6 +51,10 @@ public class Project
 
     public void Apply(ProjectRenamed e) => Title = e.NewTitle;
 
+    public void Apply(ProjectReclassified e) => Kind = e.NewKind;
+
+    public void Apply(ProjectStartCorrected e) => Start = e.NewStartDate;
+
     public void Apply(ProjectDescribed e) => Description = e.Description;
 
     public void Apply(ProjectNarrated e) => Narrative = e.Narrative;

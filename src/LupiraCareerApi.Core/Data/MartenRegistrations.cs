@@ -86,6 +86,8 @@ public static class MartenRegistrations
         opts.Events.MapEventType<EngagementSkillDetached>("engagement_skill_detached");
         opts.Events.MapEventType<EngagementPublished>("engagement_published");
         opts.Events.MapEventType<EngagementUnpublished>("engagement_unpublished");
+        opts.Events.MapEventType<EngagementStartCorrected>("engagement_start_corrected");
+        opts.Events.MapEventType<EngagementDiscarded>("engagement_discarded");
 
         opts.Events.MapEventType<ProjectStarted>("project_started");
         opts.Events.MapEventType<ProjectRenamed>("project_renamed");
@@ -101,6 +103,8 @@ public static class MartenRegistrations
         opts.Events.MapEventType<ProjectSkillDetached>("project_skill_detached");
         opts.Events.MapEventType<ProjectPublished>("project_published");
         opts.Events.MapEventType<ProjectUnpublished>("project_unpublished");
+        opts.Events.MapEventType<ProjectStartCorrected>("project_start_corrected");
+        opts.Events.MapEventType<ProjectReclassified>("project_reclassified");
 
         opts.Events.MapEventType<SkillRegistered>("skill_registered");
         opts.Events.MapEventType<SkillRenamed>("skill_renamed");

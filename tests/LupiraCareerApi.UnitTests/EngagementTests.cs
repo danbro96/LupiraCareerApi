@@ -76,4 +76,12 @@ public class EngagementTests
         e.Apply(new EngagementUnpublished(id));
         Assert.False(e.IsPublished);
     }
+
+    [Fact]
+    public void StartCorrected_moves_the_start_date()
+    {
+        var (e, id, _, _) = Started();
+        e.Apply(new EngagementStartCorrected(id, new DateOnly(2019, 6, 1)));
+        Assert.Equal(new DateOnly(2019, 6, 1), e.Start);
+    }
 }

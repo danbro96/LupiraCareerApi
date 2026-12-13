@@ -2,6 +2,7 @@ using Lupira.Results;
 using LupiraCareerApi.Core.Domain.Engagements;
 using LupiraCareerApi.Core.Domain.Engagements.Events;
 using LupiraCareerApi.Core.Domain.Organizations;
+using LupiraCareerApi.Core.Domain.Projects;
 using LupiraCareerApi.Core.Domain.Shared;
 using LupiraCareerApi.Core.Dtos;
 using LupiraCareerApi.Core.Mappers;
@@ -49,6 +50,7 @@ public sealed class EngagementService(IDocumentSession session)
         if (e is null) return OpResult<EngagementDto>.NotFound();
         if (r.Summary is not null) session.Events.Append(id, new EngagementSummaryRevised(id, r.Summary));
         if (r.Kind is EngagementKind kind) session.Events.Append(id, new EngagementKindReclassified(id, kind));
+        if (r.Start is DateOnly start) session.Events.Append(id, new EngagementStartCorrected(id, start));
         if (r.Location is Location loc) session.Events.Append(id, new EngagementRelocated(id, loc));
         if (r.End is DateOnly end) session.Events.Append(id, new EngagementEnded(id, end, r.EndReason));
         await session.SaveChangesAsync(ct);
@@ -77,6 +79,18 @@ public sealed class EngagementService(IDocumentSession session)
 
     public Task<OpResult<EngagementDto>> SetPublishedAsync(Guid ownerId, Guid id, bool published, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, published ? new EngagementPublished(id) : new EngagementUnpublished(id), ct);
+
+    /// <summary>Removes a mistaken engagement from every read; its event stream is kept.</summary>
+    public async Task<OpResult> DiscardAsync(Guid ownerId, Guid id, CancellationToken ct = default)
+    {
+        var e = await LoadOwnedAsync(ownerId, id, ct);
+        if (e is null) return OpResult.NotFound();
+        if (await session.Query<Project>().AnyAsync(p => p.EngagementId == id, ct))
+            return OpResult.Conflict("Projects are still filed under this engagement; move or detach them first.");
+        session.Events.Append(id, new EngagementDiscarded(id));
+        await session.SaveChangesAsync(ct);
+        return OpResult.Ok();
+    }
 
     private async Task<OpResult<EngagementDto>> AppendAsync(Guid ownerId, Guid id, object @event, CancellationToken ct)
     {

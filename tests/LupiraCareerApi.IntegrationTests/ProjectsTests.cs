@@ -144,4 +144,21 @@ public class ProjectsTests(CareerApiTestFactory f) : IntegrationTest(f)
         Assert.Equal(HttpStatusCode.NotFound, (await api.PatchAsJsonAsync($"/projects/{missing}", new UpdateProjectRequest { Title = "x", Description = null, Url = null }, TestJson.Options)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await api.PostAsync($"/projects/{missing}/archive", null)).StatusCode);
     }
+
+    [Fact]
+    public async Task Patch_corrects_start_and_kind_and_the_experience_timeline()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var project = await CreateProjectAsync(api);
+
+        var resp = await api.PatchAsJsonAsync($"/projects/{project.Id}", new UpdateProjectRequest { Start = new DateOnly(2020, 8, 10), Kind = ProjectKind.Personal }, TestJson.Options);
+        resp.EnsureSuccessStatusCode();
+
+        var updated = await resp.Content.ReadFromJsonAsync<ProjectDto>(TestJson.Options);
+        Assert.Equal(new DateOnly(2020, 8, 10), updated!.Start);
+        Assert.Equal(ProjectKind.Personal, updated.Kind);
+        Assert.Equal("desc", updated.Description);
+        var experience = await api.GetFromJsonAsync<List<ExperienceItemDto>>("/experience", TestJson.Options);
+        Assert.Equal(new DateOnly(2020, 8, 10), experience!.Single(x => x.Id == project.Id).OccurredOn);
+    }
 }

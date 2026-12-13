@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using Lupira.Identity.Marten.AspNetCore;
 using Lupira.Mcp;
+using Lupira.Results;
 using LupiraCareerApi.Core.Application;
+using LupiraCareerApi.Core.Domain.Artifacts;
 using LupiraCareerApi.Core.Dtos;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
@@ -35,9 +37,9 @@ public sealed class CareerTools
         (await engagements.CreateAsync((await user.GetAsync()).Id, request)).Require();
 
     [McpServerTool(Name = "update_engagement")]
-    [Description("Revise an engagement's summary, kind or location, or end it by giving an end date and optional " +
-        "reason. Only the fields given change. Titles and skill links are not edited here: use assume_title, " +
-        "update_title and attach_engagement_skill for those.")]
+    [Description("Revise an engagement's summary, kind or location, correct its start date, or end it by giving " +
+        "an end date and optional reason. Only the fields given change. Titles and skill links are not edited " +
+        "here: use assume_title, update_title and attach_engagement_skill for those.")]
     public static async Task<EngagementDto> UpdateEngagement(
         EngagementService engagements, CurrentUser user,
         [Description("The engagement id.")] Guid engagementId,
@@ -82,6 +84,18 @@ public sealed class CareerTools
         [Description("The skill id.")] Guid skillId) =>
         (await engagements.DetachSkillAsync((await user.GetAsync()).Id, engagementId, skillId)).Require();
 
+    [McpServerTool(Name = "discard_engagement")]
+    [Description("Remove an engagement created by mistake from every read, public or private. Refused while " +
+        "projects are filed under it: move them with set_project_engagement first. To record that an engagement " +
+        "finished, use update_engagement with an end date instead.")]
+    public static async Task<string> DiscardEngagement(
+        EngagementService engagements, CurrentUser user,
+        [Description("The engagement id.")] Guid engagementId)
+    {
+        (await engagements.DiscardAsync((await user.GetAsync()).Id, engagementId)).Require();
+        return "Discarded.";
+    }
+
     [McpServerTool(Name = "list_projects")]
     [Description("List the caller's projects — discrete pieces of work, each Professional, Personal, OpenSource " +
         "or Academic, and each Active, Shipped, Shelved or Archived. Pass an engagement id to see only the work " +
@@ -103,9 +117,10 @@ public sealed class CareerTools
         (await projects.CreateAsync((await user.GetAsync()).Id, request)).Require();
 
     [McpServerTool(Name = "update_project")]
-    [Description("Change a project's title, short description, URL or Markdown narrative. Only the fields given " +
-        "change; an empty narrative clears it. Use this to write or revise the long-form case study after the " +
-        "project exists. Lifecycle moves (ship, shelve, archive) and engagement or skill links are not edited here.")]
+    [Description("Change a project's title, kind, start date, short description, URL or Markdown narrative. Only " +
+        "the fields given change; an empty narrative clears it. Use this to write or revise the long-form case " +
+        "study after the project exists. Lifecycle moves (ship, shelve, archive) and engagement or skill links are " +
+        "not edited here.")]
     public static async Task<ProjectDto> UpdateProject(
         ProjectService projects, CurrentUser user,
         [Description("The project id.")] Guid projectId,
@@ -201,6 +216,50 @@ public sealed class CareerTools
         ApplySkillRequest request) =>
         (await skills.ApplyAsync((await user.GetAsync()).Id, skillId, request)).Require();
 
+    [McpServerTool(Name = "learn_skill")]
+    [Description("Record when the caller first learned a skill and at what maturity, in some context (an " +
+        "engagement, project or external label such as a school or course). This sets the skill's first-learned " +
+        "date; call it once per skill, then use deepen_skill for later maturity steps.")]
+    public static async Task<SkillDto> LearnSkill(
+        SkillService skills, CurrentUser user,
+        [Description("The skill id.")] Guid skillId,
+        LearnSkillRequest request) =>
+        (await skills.LearnAsync((await user.GetAsync()).Id, skillId, request)).Require();
+
+    [McpServerTool(Name = "deepen_skill")]
+    [Description("Record a step in a skill's maturity — from one level to the next — on a date and in a context, " +
+        "with an optional note on what drove it. This appends to the skill's history; the latest step is its " +
+        "current maturity.")]
+    public static async Task<SkillDto> DeepenSkill(
+        SkillService skills, CurrentUser user,
+        [Description("The skill id.")] Guid skillId,
+        DeepenSkillRequest request) =>
+        (await skills.DeepenAsync((await user.GetAsync()).Id, skillId, request)).Require();
+
+    [McpServerTool(Name = "update_skill")]
+    [Description("Rename a skill, change its category, or nest it under a parent skill. Only the fields given " +
+        "change. Aliases are added with add_skill_alias.")]
+    public static async Task<SkillDto> UpdateSkill(
+        SkillService skills, CurrentUser user,
+        [Description("The skill id.")] Guid skillId,
+        UpdateSkillRequest request) =>
+        (await skills.UpdateAsync((await user.GetAsync()).Id, skillId, request)).Require();
+
+    [McpServerTool(Name = "add_skill_alias")]
+    [Description("Add another name the same skill goes by, so later mentions under that name resolve to it.")]
+    public static async Task<SkillDto> AddSkillAlias(
+        SkillService skills, CurrentUser user,
+        [Description("The skill id.")] Guid skillId,
+        [Description("The other name.")] string alias) =>
+        (await skills.AddAliasAsync((await user.GetAsync()).Id, skillId, alias)).Require();
+
+    [McpServerTool(Name = "retire_skill")]
+    [Description("Mark a skill retired: no longer practised, kept with its history.")]
+    public static async Task<SkillDto> RetireSkill(
+        SkillService skills, CurrentUser user,
+        [Description("The skill id.")] Guid skillId) =>
+        (await skills.RetireAsync((await user.GetAsync()).Id, skillId)).Require();
+
     [McpServerTool(Name = "list_organizations")]
     [Description("List the organizations on the caller's graph — the Companies, Schools, Nonprofits and Others " +
         "that engagements hang off. Returns the whole set unfiltered; call it to find the id you need before " +
@@ -216,6 +275,63 @@ public sealed class CareerTools
         "engagement there: follow with create_engagement for the actual span of work or study.")]
     public static async Task<OrganizationDto> CreateOrganization(OrganizationService orgs, CurrentUser user, CreateOrganizationRequest request) =>
         (await orgs.CreateAsync((await user.GetAsync()).Id, request)).Require();
+
+    [McpServerTool(Name = "update_organization")]
+    [Description("Rename an organization or change its kind or URL. Only the fields given change.")]
+    public static async Task<OrganizationDto> UpdateOrganization(
+        OrganizationService orgs, CurrentUser user,
+        [Description("The organization id.")] Guid organizationId,
+        UpdateOrganizationRequest request) =>
+        (await orgs.UpdateAsync((await user.GetAsync()).Id, organizationId, request)).Require();
+
+    [McpServerTool(Name = "update_profile")]
+    [Description("Change the caller's profile header — name, tagline, bio, location and links. Only the fields " +
+        "given change; an empty value clears one. Publication and the public handle are not changed here.")]
+    public static async Task<ProfileDto> UpdateProfile(ProfileService profiles, CurrentUser user, ReviseProfileRequest request) =>
+        (await profiles.ReviseAsync((await user.GetAsync()).Id, request)).Require();
+
+    [McpServerTool(Name = "list_artifacts")]
+    [Description("List the caller's artifacts — repos, pull requests, posts, talks, videos, certifications and " +
+        "papers — with the projects, engagements and skills each is linked to.")]
+    public static async Task<IReadOnlyList<ArtifactDto>> ListArtifacts(ArtifactService artifacts, CurrentUser user) =>
+        (await artifacts.ListAsync((await user.GetAsync()).Id)).Require();
+
+    [McpServerTool(Name = "register_artifact")]
+    [Description("Register an artifact: a URL to something produced, such as a repo, post, talk or certification. " +
+        "Check list_artifacts first to avoid a duplicate, then link it with link_artifact.")]
+    public static async Task<ArtifactDto> RegisterArtifact(ArtifactService artifacts, CurrentUser user, RegisterArtifactRequest request) =>
+        (await artifacts.RegisterAsync((await user.GetAsync()).Id, request)).Require();
+
+    [McpServerTool(Name = "link_artifact")]
+    [Description("Link an artifact to a project, engagement or skill. A skill link needs a role: Evidence (proves " +
+        "the skill), Output (made with it) or Source (learned from it).")]
+    public static async Task<ArtifactDto> LinkArtifact(
+        ArtifactService artifacts, CurrentUser user,
+        [Description("The artifact id.")] Guid artifactId,
+        [Description("What the target id names.")] ArtifactTargetKind targetKind,
+        [Description("The project, engagement or skill id.")] Guid targetId,
+        [Description("Required for a skill link; ignored otherwise.")] ArtifactRole? role = null)
+    {
+        var ownerId = (await user.GetAsync()).Id;
+        var result = targetKind switch
+        {
+            ArtifactTargetKind.Project => await artifacts.LinkToProjectAsync(ownerId, artifactId, targetId),
+            ArtifactTargetKind.Engagement => await artifacts.LinkToEngagementAsync(ownerId, artifactId, targetId),
+            ArtifactTargetKind.Skill when role is ArtifactRole r => await artifacts.LinkToSkillAsync(ownerId, artifactId, targetId, r),
+            ArtifactTargetKind.Skill => OpResult<ArtifactDto>.Invalid("A role is required to link an artifact to a skill."),
+            _ => throw new McpException($"Unknown target kind {targetKind}."),
+        };
+        return result.Require();
+    }
+
+    [McpServerTool(Name = "unlink_artifact")]
+    [Description("Remove an artifact's link to a project, engagement or skill. The artifact itself is kept.")]
+    public static async Task<ArtifactDto> UnlinkArtifact(
+        ArtifactService artifacts, CurrentUser user,
+        [Description("The artifact id.")] Guid artifactId,
+        [Description("What the target id names.")] ArtifactTargetKind targetKind,
+        [Description("The project, engagement or skill id.")] Guid targetId) =>
+        (await artifacts.UnlinkAsync((await user.GetAsync()).Id, artifactId, targetKind, targetId)).Require();
 
     [McpServerTool(Name = "get_resume")]
     [Description("Get the caller's résumé composed in one call: the profile header plus their engagements, " +

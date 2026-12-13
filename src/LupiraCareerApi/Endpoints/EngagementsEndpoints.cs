@@ -17,6 +17,8 @@ public static class EngagementsEndpoints
             .WithName("GetEngagement");
         g.MapPatch("{id:guid}", (EngagementsHandler h, Guid id, UpdateEngagementRequest body, CancellationToken ct) => h.UpdateAsync(id, body, ct))
             .WithName("UpdateEngagement");
+        g.MapDelete("{id:guid}", (EngagementsHandler h, Guid id, CancellationToken ct) => h.DiscardAsync(id, ct))
+            .WithName("DiscardEngagement");
 
         g.MapPost("{id:guid}/publish", (EngagementsHandler h, Guid id, CancellationToken ct) => h.SetPublishedAsync(id, true, ct))
             .WithName("PublishEngagement");

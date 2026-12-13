@@ -77,6 +77,19 @@ public class McpEngagementToolsTests(CareerApiTestFactory f) : IntegrationTest(f
         Assert.DoesNotContain(skill.Id, detached.SkillIds);
     }
 
+    [Fact]
+    public async Task Discard_engagement_removes_it()
+    {
+        var api = Factory.ApiClient(User);
+        var eng = await CreateEngagementAsync(api, (await CreateOrganizationAsync(api)).Id);
+
+        await using var mcp = await ConnectMcpAsync(User);
+        var result = await mcp.CallToolAsync("discard_engagement", new Dictionary<string, object?> { ["engagementId"] = eng.Id });
+
+        Assert.NotEqual(true, result.IsError);
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, (await api.GetAsync($"/engagements/{eng.Id}")).StatusCode);
+    }
+
     private async Task<EngagementDto> CallAsync(HttpClient api, Guid engagementId, string tool, Dictionary<string, object?> args)
     {
         await using var mcp = await ConnectMcpAsync(User);

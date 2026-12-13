@@ -47,6 +47,8 @@ public sealed class ProjectService(IDocumentSession session)
         var p = await LoadOwnedAsync(ownerId, id, ct);
         if (p is null) return OpResult<ProjectDto>.NotFound();
         if (r.Title is not null) session.Events.Append(id, new ProjectRenamed(id, r.Title.Trim()));
+        if (r.Kind is ProjectKind kind) session.Events.Append(id, new ProjectReclassified(id, kind));
+        if (r.Start is DateOnly start) session.Events.Append(id, new ProjectStartCorrected(id, start));
         if (r.Description is not null) session.Events.Append(id, new ProjectDescribed(id, r.Description));
         if (r.Url is not null) session.Events.Append(id, new ProjectUrlSet(id, r.Url));
         if (r.Narrative is not null)

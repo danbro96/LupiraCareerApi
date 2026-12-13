@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Lupira.Testing.Postgres;
 using LupiraCareerApi.Core.Domain.Engagements;
 using LupiraCareerApi.Core.Domain.Shared;
+using LupiraCareerApi.Core.Domain.Skills;
 using LupiraCareerApi.Core.Dtos;
 using Xunit;
 
@@ -105,5 +106,70 @@ public class EngagementsTests(CareerApiTestFactory f) : IntegrationTest(f)
         Assert.Equal(HttpStatusCode.NotFound, (await api.PatchAsJsonAsync($"/engagements/{missing}", new UpdateEngagementRequest { Summary = "x", Kind = null, Location = null, End = null, EndReason = null }, TestJson.Options)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await api.PostAsJsonAsync($"/engagements/{missing}/titles", new AssumeTitleRequest { Text = "Dev", EffectiveFrom = new DateOnly(2020, 1, 1) }, TestJson.Options)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await api.PutAsync($"/engagements/{missing}/skills/{Guid.NewGuid()}", null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Patch_corrects_the_start_date_and_the_experience_timeline()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var eng = await CreateEngagementAsync(api, (await CreateOrganizationAsync(api)).Id, new DateOnly(2016, 3, 1));
+
+        var resp = await api.PatchAsJsonAsync($"/engagements/{eng.Id}", new UpdateEngagementRequest { Start = new DateOnly(2016, 2, 15) }, TestJson.Options);
+        resp.EnsureSuccessStatusCode();
+
+        Assert.Equal(new DateOnly(2016, 2, 15), (await resp.Content.ReadFromJsonAsync<EngagementDto>(TestJson.Options))!.Start);
+        var experience = await api.GetFromJsonAsync<List<ExperienceItemDto>>("/experience", TestJson.Options);
+        Assert.Equal(new DateOnly(2016, 2, 15), experience!.Single(x => x.Id == eng.Id).OccurredOn);
+    }
+
+    [Fact]
+    public async Task Delete_discards_the_engagement_from_every_read()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var eng = await CreateEngagementAsync(api, (await CreateOrganizationAsync(api)).Id);
+
+        var resp = await api.DeleteAsync($"/engagements/{eng.Id}");
+
+        Assert.Equal(HttpStatusCode.NoContent, resp.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await api.GetAsync($"/engagements/{eng.Id}")).StatusCode);
+        Assert.Empty((await api.GetFromJsonAsync<List<EngagementDto>>("/engagements", TestJson.Options))!);
+        Assert.Empty((await api.GetFromJsonAsync<ResumeDto>("/resume", TestJson.Options))!.Engagements);
+        Assert.Empty((await api.GetFromJsonAsync<List<ExperienceItemDto>>("/experience", TestJson.Options))!);
+    }
+
+    [Fact]
+    public async Task Delete_is_refused_while_a_project_is_filed_under_it()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var eng = await CreateEngagementAsync(api, (await CreateOrganizationAsync(api)).Id);
+        await CreateProjectAsync(api, engagementId: eng.Id);
+
+        var resp = await api.DeleteAsync($"/engagements/{eng.Id}");
+
+        Assert.Equal(HttpStatusCode.Conflict, resp.StatusCode);
+    }
+
+    [Fact]
+    public async Task Delete_is_allowed_when_skill_edges_reference_it()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var eng = await CreateEngagementAsync(api, (await CreateOrganizationAsync(api)).Id);
+        var skill = await RegisterSkillAsync(api);
+        (await api.PostAsJsonAsync($"/skills/{skill.Id}/applications", new ApplySkillRequest { OccurredOn = new DateOnly(2020, 6, 1), Intensity = Intensity.Core, Context = SkillEdgeContext.InEngagement(eng.Id), Evidence = null, Location = null }, TestJson.Options)).EnsureSuccessStatusCode();
+
+        var resp = await api.DeleteAsync($"/engagements/{eng.Id}");
+
+        Assert.Equal(HttpStatusCode.NoContent, resp.StatusCode);
+    }
+
+    [Fact]
+    public async Task Delete_of_another_users_engagement_is_404()
+    {
+        var anna = Factory.ApiClient("anna@strivo.se");
+        var eng = await CreateEngagementAsync(anna, (await CreateOrganizationAsync(anna)).Id);
+
+        var resp = await Factory.ApiClient("bob@x.test").DeleteAsync($"/engagements/{eng.Id}");
+
+        Assert.Equal(HttpStatusCode.NotFound, resp.StatusCode);
     }
 }

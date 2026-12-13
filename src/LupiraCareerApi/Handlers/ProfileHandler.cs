@@ -13,4 +13,7 @@ public sealed class ProfileHandler(CurrentUser user, ProfileService profiles)
 
     public async Task<Results<Ok<ProfileDto>, ProblemHttpResult, UnauthorizedHttpResult>> UpsertAsync(UpdateProfileRequest body, CancellationToken ct) =>
         OpResultMap.OkProblem(await profiles.UpsertAsync((await user.GetAsync(ct)).Id, body, ct));
+
+    public async Task<Results<Ok<ProfileDto>, ProblemHttpResult, UnauthorizedHttpResult>> ReviseAsync(ReviseProfileRequest body, CancellationToken ct) =>
+        OpResultMap.OkProblem(await profiles.ReviseAsync((await user.GetAsync(ct)).Id, body, ct));
 }

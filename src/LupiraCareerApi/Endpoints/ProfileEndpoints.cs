@@ -17,6 +17,10 @@ public static class ProfileEndpoints
             .WithSummary("Create or replace the caller's profile.")
             .WithName("UpsertProfile");
 
+        g.MapPatch(string.Empty, (ProfileHandler h, ReviseProfileRequest body, CancellationToken ct) => h.ReviseAsync(body, ct))
+            .WithSummary("Change only the given profile fields; an empty value clears one. Publication is unchanged.")
+            .WithName("ReviseProfile");
+
         return app;
     }
 }

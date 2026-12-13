@@ -11,6 +11,8 @@ public sealed class UpdateEngagementRequest
 
     public EngagementKind? Kind { get; set; }
 
+    public DateOnly? Start { get; set; }
+
     public Location? Location { get; set; }
 
     public DateOnly? End { get; set; }

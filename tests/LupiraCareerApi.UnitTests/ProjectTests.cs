@@ -62,4 +62,14 @@ public class ProjectTests
         p.Apply(new ProjectUnpublished(id));
         Assert.False(p.IsPublished);
     }
+
+    [Fact]
+    public void StartCorrected_and_Reclassified_revise_start_and_kind()
+    {
+        var (p, id) = Started();
+        p.Apply(new ProjectStartCorrected(id, new DateOnly(2020, 8, 10)));
+        p.Apply(new ProjectReclassified(id, ProjectKind.Personal));
+        Assert.Equal(new DateOnly(2020, 8, 10), p.Start);
+        Assert.Equal(ProjectKind.Personal, p.Kind);
+    }
 }
