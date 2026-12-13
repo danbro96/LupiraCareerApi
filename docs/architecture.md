@@ -70,6 +70,7 @@ classDiagram
         Maturity CurrentMaturity
         Guid? ParentSkillId
         bool Retired
+        bool IsPublished
     }
     class Goal {
         <<aggregate>>
@@ -146,7 +147,7 @@ read-your-write.
 |---|---|---|
 | **Engagement** | A time-boxed relationship with an organization (employment / study / volunteer / hobby / open-source), carrying a history of job titles (`TitleEpoch`). | start/end, correct start, retitle, relocate, attach/detach skill, publish/unpublish, discard |
 | **Project** | A piece of work, optionally filed under an engagement, with a lifecycle. | ship / shelve / archive, correct start, reclassify, attach/detach skill, publish/unpublish |
-| **Skill** | A competence whose maturity evolves through dated edge events. Self-referential (`ParentSkillId`) for skill hierarchies. | learn, apply, deepen, teach, reference, combine, retire |
+| **Skill** | A competence whose maturity evolves through dated edge events. Self-referential (`ParentSkillId`) for skill hierarchies. | learn, apply, deepen, teach, reference, combine, retire, publish/unpublish |
 | **Goal** | A skill-development target. **Private by design** — never on a public path. | record progress, achieve (with evidence artifact), abandon |
 | **Artifact** | External evidence of work — repo, PR, talk, certification, paper — linkable to projects, skills, engagements (each link carries a role). | register, update, link/unlink, archive, publish/unpublish |
 | **MediaAsset** | An image/media blob illustrating projects and skills; `BlobRef` is the object-store key (see [Media storage](#media-storage)). | register, link/unlink, replace, archive, publish/unpublish |
@@ -155,9 +156,9 @@ A project's **slug** is its URL name: derived from the title on create (made uni
 `-2`, `-3` suffix), settable explicitly, and kept on rename. `/public/{handle}/projects/by-slug/{slug}`
 resolves it.
 
-Engagements, projects, artifacts and media start **private**; publishing is separate from the lifecycle
+Engagements, projects, skills, artifacts and media start **private**; publishing is separate from the lifecycle
 status. The public surface (`/public/{handle}`, `PublicPortfolioService`) shows an item only when it is
-published and not archived; a project also needs its engagement published. Links and skill-timeline
+published and not archived or retired; a project also needs its engagement published. Links and skill-timeline
 entries that point at a hidden item are dropped from public responses.
 
 Enums (e.g. `EngagementKind`, `ProjectStatus`, `SkillCategory`, `Maturity` =

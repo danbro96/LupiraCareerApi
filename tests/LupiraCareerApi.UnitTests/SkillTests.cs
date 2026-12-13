@@ -60,4 +60,15 @@ public class SkillTests
         s.Apply(new SkillRetired(id));
         Assert.True(s.Retired);
     }
+
+    [Fact]
+    public void Starts_private_and_publish_toggles()
+    {
+        var (s, id) = Registered();
+        Assert.False(s.IsPublished);
+        s.Apply(new SkillPublished(id));
+        Assert.True(s.IsPublished);
+        s.Apply(new SkillUnpublished(id));
+        Assert.False(s.IsPublished);
+    }
 }

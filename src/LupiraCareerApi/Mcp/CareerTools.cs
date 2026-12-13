@@ -202,8 +202,8 @@ public sealed class CareerTools
         "Method, Domain or Other. Give aliases for the other names the same skill goes by so later mentions " +
         "resolve to this one entry, and set a parent skill to nest a specific under a general one (a framework " +
         "under its language, say). Check list_skills first — a skill the caller already has, possibly under an " +
-        "alias, should not be created twice. This only registers the skill; use record_skill_application to log " +
-        "actually using it, which is what moves its maturity.")]
+        "alias, should not be created twice. This only registers the skill: learn_skill and deepen_skill set its " +
+        "maturity, record_skill_application logs using it. New skills are private until set_published.")]
     public static async Task<SkillDto> CreateSkill(SkillService skills, CurrentUser user, RegisterSkillRequest request) =>
         (await skills.RegisterAsync((await user.GetAsync()).Id, request)).Require();
 
@@ -346,11 +346,11 @@ public sealed class CareerTools
         (await resume.GetResumeAsync((await user.GetAsync()).Id)).Require();
 
     [McpServerTool(Name = "set_published", UseStructuredContent = true)]
-    [Description("Show or hide an engagement, project, media asset or artifact on the caller's public portfolio. " +
+    [Description("Show or hide an engagement, project, skill, media asset or artifact on the caller's public portfolio. " +
         "Everything starts private. A published project still stays hidden while its engagement is private, and " +
         "links or skill-timeline entries pointing at a private item are left out publicly.")]
     public static async Task<PublicationDto> SetPublished(
-        EngagementService engagements, ProjectService projects, MediaService media, ArtifactService artifacts, CurrentUser user,
+        EngagementService engagements, ProjectService projects, SkillService skills, MediaService media, ArtifactService artifacts, CurrentUser user,
         [Description("What kind of item the id names.")] PortfolioItemKind kind,
         [Description("The item id.")] Guid id,
         [Description("True to publish, false to make private.")] bool published)
@@ -362,6 +362,7 @@ public sealed class CareerTools
             PortfolioItemKind.Project => (await projects.SetPublishedAsync(ownerId, id, published)).Require().IsPublished,
             PortfolioItemKind.Media => (await media.SetPublishedAsync(ownerId, id, published)).Require().IsPublished,
             PortfolioItemKind.Artifact => (await artifacts.SetPublishedAsync(ownerId, id, published)).Require().IsPublished,
+            PortfolioItemKind.Skill => (await skills.SetPublishedAsync(ownerId, id, published)).Require().IsPublished,
             _ => throw new McpException($"Unknown kind {kind}."),
         };
         return new PublicationDto { Kind = kind, Id = id, IsPublished = isPublished };

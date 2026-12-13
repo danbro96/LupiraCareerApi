@@ -56,6 +56,7 @@ public static class CareerMappers
         Aliases = [.. s.Aliases],
         ParentSkillId = s.ParentSkillId,
         Retired = s.Retired,
+        IsPublished = s.IsPublished,
         FirstLearnedOn = s.FirstLearnedOn,
         CurrentMaturity = s.CurrentMaturity,
     };

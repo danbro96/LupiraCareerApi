@@ -50,6 +50,9 @@ public sealed class SkillService(IDocumentSession session)
     public Task<OpResult<SkillDto>> RetireAsync(Guid ownerId, Guid id, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, new SkillRetired(id), ct);
 
+    public Task<OpResult<SkillDto>> SetPublishedAsync(Guid ownerId, Guid id, bool published, CancellationToken ct = default) =>
+        AppendAsync(ownerId, id, published ? new SkillPublished(id) : new SkillUnpublished(id), ct);
+
     public Task<OpResult<SkillDto>> LearnAsync(Guid ownerId, Guid id, LearnSkillRequest r, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, new SkillLearned(id, r.OccurredOn, r.InitialMaturity, r.Context, r.Evidence, r.Location), ct);
 

@@ -16,6 +16,8 @@ public sealed class SkillDto
 
     public required bool Retired { get; set; }
 
+    public required bool IsPublished { get; set; }
+
     public DateOnly? FirstLearnedOn { get; set; }
 
     public required Maturity CurrentMaturity { get; set; }

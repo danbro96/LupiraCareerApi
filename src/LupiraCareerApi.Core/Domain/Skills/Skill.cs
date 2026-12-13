@@ -22,6 +22,8 @@ public class Skill
 
     public bool Retired { get; set; }
 
+    public bool IsPublished { get; set; }
+
     public DateOnly? FirstLearnedOn { get; set; }
 
     public Maturity CurrentMaturity { get; set; } = Maturity.Aware;
@@ -49,6 +51,10 @@ public class Skill
     public void Apply(SkillReparented e) => ParentSkillId = e.NewParentSkillId;
 
     public void Apply(SkillRetired _) => Retired = true;
+
+    public void Apply(SkillPublished _) => IsPublished = true;
+
+    public void Apply(SkillUnpublished _) => IsPublished = false;
 
     public void Apply(SkillLearned e)
     {

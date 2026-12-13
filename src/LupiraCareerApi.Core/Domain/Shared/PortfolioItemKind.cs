@@ -6,4 +6,5 @@ public enum PortfolioItemKind
     Project,
     Media,
     Artifact,
+    Skill,
 }

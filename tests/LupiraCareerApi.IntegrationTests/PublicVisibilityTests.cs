@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Lupira.Testing.Postgres;
+using LupiraCareerApi.Core.Domain.Artifacts;
 using LupiraCareerApi.Core.Domain.Media;
 using LupiraCareerApi.Core.Domain.Skills;
 using LupiraCareerApi.Core.Dtos;
@@ -8,7 +9,7 @@ using Xunit;
 
 namespace LupiraCareerApi.IntegrationTests;
 
-/// <summary>Per-item visibility: engagements, projects, media and artifacts are private until published, and the
+/// <summary>Per-item visibility: engagements, projects, skills, media and artifacts are private until published, and the
 /// public surface never reveals a private item, directly or through a link.</summary>
 public class PublicVisibilityTests(CareerApiTestFactory f) : IntegrationTest(f)
 {
@@ -22,6 +23,7 @@ public class PublicVisibilityTests(CareerApiTestFactory f) : IntegrationTest(f)
         var project = await CreateProjectAsync(owner);
         var media = await RegisterMediaAsync(owner);
         var artifact = await RegisterArtifactAsync(owner);
+        var skill = await RegisterSkillAsync(owner);
         var caller = Factory.ApiClient("svc@lupira.local");
 
         var before = await caller.GetFromJsonAsync<PublicPortfolioDto>("/public/anna", TestJson.Options);
@@ -30,15 +32,20 @@ public class PublicVisibilityTests(CareerApiTestFactory f) : IntegrationTest(f)
         Assert.Empty(before.Experience);
         Assert.Empty(before.Media);
         Assert.Empty(before.Artifacts);
+        Assert.Empty(before.Skills);
         Assert.Equal(HttpStatusCode.NotFound, (await caller.GetAsync($"/public/anna/engagements/{eng.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await caller.GetAsync($"/public/anna/projects/{project.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await caller.GetAsync($"/public/anna/media/{media.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await caller.GetAsync($"/public/anna/artifacts/{artifact.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await caller.GetAsync($"/public/anna/skills/{skill.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await caller.GetAsync($"/public/anna/skills/{skill.Id}/timeline")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await caller.GetAsync($"/public/anna/skills/{skill.Id}/maturity")).StatusCode);
 
         await PublishItemAsync(owner, "engagements", eng.Id);
         await PublishItemAsync(owner, "projects", project.Id);
         await PublishItemAsync(owner, "media", media.Id);
         await PublishItemAsync(owner, "artifacts", artifact.Id);
+        await PublishItemAsync(owner, "skills", skill.Id);
 
         var after = await caller.GetFromJsonAsync<PublicPortfolioDto>("/public/anna", TestJson.Options);
         Assert.Equal([eng.Id], after!.Engagements.Select(e => e.Id));
@@ -46,9 +53,30 @@ public class PublicVisibilityTests(CareerApiTestFactory f) : IntegrationTest(f)
         Assert.Equal(new[] { eng.Id, project.Id }.Order(), after.Experience.Select(x => x.Id).Order());
         Assert.Equal([media.Id], after.Media.Select(m => m.Id));
         Assert.Equal([artifact.Id], after.Artifacts.Select(a => a.Id));
+        Assert.Equal([skill.Id], after.Skills.Select(k => k.Id));
         Assert.Equal(HttpStatusCode.OK, (await caller.GetAsync($"/public/anna/engagements/{eng.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await caller.GetAsync($"/public/anna/media/{media.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await caller.GetAsync($"/public/anna/artifacts/{artifact.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await caller.GetAsync($"/public/anna/skills/{skill.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Skill_publish_and_unpublish_are_reflected_on_the_owner_surface_and_publicly()
+    {
+        var owner = await PublishedOwnerAsync();
+        var skill = await RegisterSkillAsync(owner);
+        Assert.False(skill.IsPublished);
+
+        var published = await PublishItemAsync(owner, "skills", skill.Id);
+        Assert.True((await published.Content.ReadFromJsonAsync<SkillDto>(TestJson.Options))!.IsPublished);
+
+        var unpublished = await owner.PostAsync($"/skills/{skill.Id}/unpublish", null);
+        unpublished.EnsureSuccessStatusCode();
+        Assert.False((await unpublished.Content.ReadFromJsonAsync<SkillDto>(TestJson.Options))!.IsPublished);
+
+        var caller = Factory.ApiClient("svc@lupira.local");
+        Assert.Equal(HttpStatusCode.NotFound, (await caller.GetAsync($"/public/anna/skills/{skill.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Factory.ApiClient("bob@strivo.se").PostAsync($"/skills/{skill.Id}/publish", null)).StatusCode);
     }
 
     [Fact]
@@ -120,10 +148,63 @@ public class PublicVisibilityTests(CareerApiTestFactory f) : IntegrationTest(f)
     }
 
     [Fact]
+    public async Task Links_to_private_skills_are_stripped()
+    {
+        var owner = await PublishedOwnerAsync();
+        var parent = await RegisterSkillAsync(owner, "Backend");
+        var shown = await RegisterSkillAsync(owner, "C#");
+        var hidden = await RegisterSkillAsync(owner, "Cobol");
+        (await owner.PatchAsJsonAsync($"/skills/{shown.Id}", new UpdateSkillRequest { ParentSkillId = parent.Id }, TestJson.Options)).EnsureSuccessStatusCode();
+        await PublishItemAsync(owner, "skills", shown.Id);
+
+        var eng = await CreateEngagementAsync(owner, (await CreateOrganizationAsync(owner)).Id);
+        var project = await CreateProjectAsync(owner, engagementId: eng.Id);
+        var media = await RegisterMediaAsync(owner);
+        var artifact = await RegisterArtifactAsync(owner);
+        foreach (var skill in new[] { shown, hidden })
+        {
+            (await owner.PutAsync($"/engagements/{eng.Id}/skills/{skill.Id}", null)).EnsureSuccessStatusCode();
+            (await owner.PutAsync($"/projects/{project.Id}/skills/{skill.Id}", null)).EnsureSuccessStatusCode();
+            (await owner.PutAsync($"/media/{media.Id}/skills/{skill.Id}", null)).EnsureSuccessStatusCode();
+            (await owner.PutAsJsonAsync($"/artifacts/{artifact.Id}/skills/{skill.Id}", new ArtifactSkillRoleRequest { Role = ArtifactRole.Evidence }, TestJson.Options)).EnsureSuccessStatusCode();
+        }
+        await PublishItemAsync(owner, "engagements", eng.Id);
+        await PublishItemAsync(owner, "projects", project.Id);
+        await PublishItemAsync(owner, "media", media.Id);
+        await PublishItemAsync(owner, "artifacts", artifact.Id);
+        var caller = Factory.ApiClient("svc@lupira.local");
+
+        var portfolio = await caller.GetFromJsonAsync<PublicPortfolioDto>("/public/anna", TestJson.Options);
+        Assert.Equal([shown.Id], portfolio!.Skills.Select(k => k.Id));
+        Assert.Null(portfolio.Skills.Single().ParentSkillId);
+        Assert.Equal([shown.Id], portfolio.Engagements.Single().SkillIds);
+        Assert.Equal([shown.Id], portfolio.Projects.Single().SkillIds);
+        Assert.All(portfolio.Experience, x => Assert.Equal([shown.Id], x.SkillIds));
+        Assert.Equal([shown.Id], portfolio.Media.Single().LinkedSkillIds);
+        Assert.Equal([shown.Id], portfolio.Artifacts.Single().LinkedSkills.Select(l => l.SkillId));
+
+        Assert.Equal([shown.Id], (await caller.GetFromJsonAsync<List<EngagementDto>>("/public/anna/engagements", TestJson.Options))!.Single().SkillIds);
+        Assert.Equal([shown.Id], (await caller.GetFromJsonAsync<EngagementDto>($"/public/anna/engagements/{eng.Id}", TestJson.Options))!.SkillIds);
+        Assert.Equal([shown.Id], (await caller.GetFromJsonAsync<List<ProjectDto>>("/public/anna/projects", TestJson.Options))!.Single().SkillIds);
+        Assert.Equal([shown.Id], (await caller.GetFromJsonAsync<ProjectDto>($"/public/anna/projects/{project.Id}", TestJson.Options))!.SkillIds);
+        Assert.Equal([shown.Id], (await caller.GetFromJsonAsync<ProjectDto>($"/public/anna/projects/by-slug/{project.Slug}", TestJson.Options))!.SkillIds);
+        Assert.All((await caller.GetFromJsonAsync<List<ExperienceItemDto>>("/public/anna/experience", TestJson.Options))!, x => Assert.Equal([shown.Id], x.SkillIds));
+        Assert.Null((await caller.GetFromJsonAsync<List<SkillDto>>("/public/anna/skills", TestJson.Options))!.Single().ParentSkillId);
+        Assert.Null((await caller.GetFromJsonAsync<SkillDto>($"/public/anna/skills/{shown.Id}", TestJson.Options))!.ParentSkillId);
+        Assert.Equal([shown.Id], (await caller.GetFromJsonAsync<List<MediaDto>>("/public/anna/media", TestJson.Options))!.Single().LinkedSkillIds);
+        Assert.Equal([shown.Id], (await caller.GetFromJsonAsync<MediaDto>($"/public/anna/media/{media.Id}", TestJson.Options))!.LinkedSkillIds);
+        Assert.Equal([shown.Id], (await caller.GetFromJsonAsync<ArtifactDto>($"/public/anna/artifacts/{artifact.Id}", TestJson.Options))!.LinkedSkills.Select(l => l.SkillId));
+
+        Assert.Equal(2, (await owner.GetFromJsonAsync<ProjectDto>($"/projects/{project.Id}", TestJson.Options))!.SkillIds.Count);
+        Assert.Equal(parent.Id, (await owner.GetFromJsonAsync<SkillDto>($"/skills/{shown.Id}", TestJson.Options))!.ParentSkillId);
+    }
+
+    [Fact]
     public async Task Skill_timeline_omits_occasions_in_private_items()
     {
         var owner = await PublishedOwnerAsync();
         var skill = await RegisterSkillAsync(owner, "Kafka");
+        await PublishItemAsync(owner, "skills", skill.Id);
         var hidden = await CreateProjectAsync(owner, "Hidden");
         await ApplyAsync(owner, skill.Id, SkillEdgeContext.InProject(hidden.Id), new DateOnly(2021, 1, 1));
         await ApplyAsync(owner, skill.Id, SkillEdgeContext.External("self-study"), new DateOnly(2022, 1, 1));
@@ -159,6 +240,7 @@ public class PublicVisibilityTests(CareerApiTestFactory f) : IntegrationTest(f)
             ["Project"] = (await CreateProjectAsync(owner)).Id,
             ["Media"] = (await RegisterMediaAsync(owner)).Id,
             ["Artifact"] = (await RegisterArtifactAsync(owner)).Id,
+            ["Skill"] = (await RegisterSkillAsync(owner)).Id,
         };
         await using var mcp = await ConnectMcpAsync(Owner);
 
@@ -173,6 +255,7 @@ public class PublicVisibilityTests(CareerApiTestFactory f) : IntegrationTest(f)
         Assert.Single(portfolio.Projects);
         Assert.Single(portfolio.Media);
         Assert.Single(portfolio.Artifacts);
+        Assert.Single(portfolio.Skills);
 
         var unpublish = await mcp.CallToolAsync("set_published", new Dictionary<string, object?> { ["kind"] = "Project", ["id"] = ids["Project"], ["published"] = false });
         Assert.NotEqual(true, unpublish.IsError);

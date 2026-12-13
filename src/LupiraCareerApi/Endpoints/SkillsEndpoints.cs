@@ -22,6 +22,10 @@ public static class SkillsEndpoints
             .WithName("AddSkillAlias");
         g.MapPost("{id:guid}/retire", (SkillsHandler h, Guid id, CancellationToken ct) => h.RetireAsync(id, ct))
             .WithName("RetireSkill");
+        g.MapPost("{id:guid}/publish", (SkillsHandler h, Guid id, CancellationToken ct) => h.SetPublishedAsync(id, true, ct))
+            .WithName("PublishSkill");
+        g.MapPost("{id:guid}/unpublish", (SkillsHandler h, Guid id, CancellationToken ct) => h.SetPublishedAsync(id, false, ct))
+            .WithName("UnpublishSkill");
 
         // Edge observations — append-only sub-collections of the skill's timeline.
         g.MapPost("{id:guid}/learnings", (SkillsHandler h, Guid id, LearnSkillRequest body, CancellationToken ct) => h.LearnAsync(id, body, ct))

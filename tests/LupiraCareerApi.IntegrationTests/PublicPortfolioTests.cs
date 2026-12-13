@@ -19,7 +19,7 @@ public class PublicPortfolioTests(CareerApiTestFactory f) : IntegrationTest(f)
         var org = await CreateOrganizationAsync(owner, "Strivo AB");
         await PublishItemAsync(owner, "engagements", (await CreateEngagementAsync(owner, org.Id)).Id);
         await PublishItemAsync(owner, "projects", (await CreateProjectAsync(owner, "Rebuild")).Id);
-        await RegisterSkillAsync(owner, "C#");
+        await PublishItemAsync(owner, "skills", (await RegisterSkillAsync(owner, "C#")).Id);
 
         // A different principal entirely — the public surface is gated, not owner-scoped.
         var caller = Factory.ApiClient("svc@lupira.local");
@@ -96,6 +96,8 @@ public class PublicPortfolioTests(CareerApiTestFactory f) : IntegrationTest(f)
 
         var liveSkill = await RegisterSkillAsync(owner, "C#");
         var retired = await RegisterSkillAsync(owner, "VB6");
+        await PublishItemAsync(owner, "skills", liveSkill.Id);
+        await PublishItemAsync(owner, "skills", retired.Id);
         (await owner.PostAsync($"/skills/{retired.Id}/retire", null)).EnsureSuccessStatusCode();
 
         var caller = Factory.ApiClient("svc@lupira.local");
