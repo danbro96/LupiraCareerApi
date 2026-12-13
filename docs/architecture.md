@@ -143,8 +143,8 @@ read-your-write.
 
 | Aggregate | What it is | Notable transitions |
 |---|---|---|
-| **Engagement** | A time-boxed relationship with an organization (employment / study / volunteer / hobby / open-source), carrying a history of job titles (`TitleEpoch`). | start/end, retitle, relocate, attach/detach skill, publish/unpublish |
-| **Project** | A piece of work, optionally filed under an engagement, with a lifecycle. | ship / shelve / archive, attach/detach skill, publish/unpublish |
+| **Engagement** | A time-boxed relationship with an organization (employment / study / volunteer / hobby / open-source), carrying a history of job titles (`TitleEpoch`). | start/end, correct start, retitle, relocate, attach/detach skill, publish/unpublish, discard |
+| **Project** | A piece of work, optionally filed under an engagement, with a lifecycle. | ship / shelve / archive, correct start, reclassify, attach/detach skill, publish/unpublish |
 | **Skill** | A competence whose maturity evolves through dated edge events. Self-referential (`ParentSkillId`) for skill hierarchies. | learn, apply, deepen, teach, reference, combine, retire |
 | **Goal** | A skill-development target. **Private by design** — never on a public path. | record progress, achieve (with evidence artifact), abandon |
 | **Artifact** | External evidence of work — repo, PR, talk, certification, paper — linkable to projects, skills, engagements (each link carries a role). | register, update, link/unlink, archive, publish/unpublish |
@@ -214,9 +214,10 @@ several people can use one deployment without seeing each other's career graphs.
 Within one owner's graph, aggregates reference each other by soft `Guid` (e.g. `Engagement.SkillIds`,
 `Goal.SkillId`, artifact/media link rows) — no FKs. These are **read-time-tolerant by design**:
 archiving, retiring, or ending an aggregate does **not** cascade-scrub the ids that point at it; the
-read surfaces filter archived/retired items instead (e.g. `PublicPortfolioService`). The one enforced
-guard is `OrganizationService.DeleteAsync`, which refuses to delete an organization still referenced by
-an engagement. There is deliberately **no cross-API `Relation` document** — unlike the tasks/calendar
+read surfaces filter archived/retired items instead (e.g. `PublicPortfolioService`). Two guards are
+enforced: `OrganizationService.DeleteAsync` refuses to delete an organization still referenced by an
+engagement, and `EngagementService.DiscardAsync` refuses to discard an engagement that still has projects
+filed under it. A discarded engagement's snapshot and experience row are deleted; its stream is kept. There is deliberately **no cross-API `Relation` document** — unlike the tasks/calendar
 APIs, the career graph is self-contained and isn't wired into the assistant's cross-service link graph.
 
 ## Identity
