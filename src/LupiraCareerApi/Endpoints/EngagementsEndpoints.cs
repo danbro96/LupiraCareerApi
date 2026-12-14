@@ -24,6 +24,8 @@ public static class EngagementsEndpoints
             .WithName("PublishEngagement");
         g.MapPost("{id:guid}/unpublish", (EngagementsHandler h, Guid id, CancellationToken ct) => h.SetPublishedAsync(id, false, ct))
             .WithName("UnpublishEngagement");
+        g.MapPut("{id:guid}/prominence", (EngagementsHandler h, Guid id, SetProminenceRequest body, CancellationToken ct) => h.SetProminenceAsync(id, body, ct))
+            .WithName("SetEngagementProminence");
 
         g.MapPost("{id:guid}/titles", (EngagementsHandler h, Guid id, AssumeTitleRequest body, CancellationToken ct) => h.AssumeTitleAsync(id, body, ct))
             .WithName("AssumeEngagementTitle");

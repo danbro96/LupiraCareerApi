@@ -31,6 +31,8 @@ public static class ProjectsEndpoints
             .WithName("PublishProject");
         g.MapPost("{id:guid}/unpublish", (ProjectsHandler h, Guid id, CancellationToken ct) => h.SetPublishedAsync(id, false, ct))
             .WithName("UnpublishProject");
+        g.MapPut("{id:guid}/prominence", (ProjectsHandler h, Guid id, SetProminenceRequest body, CancellationToken ct) => h.SetProminenceAsync(id, body, ct))
+            .WithName("SetProjectProminence");
 
         g.MapPut("{id:guid}/engagement", (ProjectsHandler h, Guid id, AttachEngagementRequest body, CancellationToken ct) => h.AttachEngagementAsync(id, body, ct))
             .WithName("AttachProjectEngagement");

@@ -29,6 +29,8 @@ public class Engagement
 
     public bool IsPublished { get; set; }
 
+    public Prominence Prominence { get; set; }
+
     public List<TitleEpoch> Titles { get; set; } = new();
 
     public List<Guid> SkillIds { get; set; } = new();
@@ -95,6 +97,8 @@ public class Engagement
     public void Apply(EngagementPublished _) => IsPublished = true;
 
     public void Apply(EngagementUnpublished _) => IsPublished = false;
+
+    public void Apply(EngagementProminenceSet e) => Prominence = e.Prominence;
 
     public bool ShouldDelete(EngagementDiscarded _) => true;
 }

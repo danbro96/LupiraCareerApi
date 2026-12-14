@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Lupira.Testing.Postgres;
 using LupiraCareerApi.Core.Domain.Media;
 using LupiraCareerApi.Core.Domain.Projects;
+using LupiraCareerApi.Core.Domain.Shared;
 using LupiraCareerApi.Core.Dtos;
 using Xunit;
 
@@ -201,5 +202,32 @@ public class ProjectsTests(CareerApiTestFactory f) : IntegrationTest(f)
         var row = (await api.GetFromJsonAsync<List<ExperienceItemDto>>("/experience", TestJson.Options))!.Single(x => x.Id == project.Id);
         Assert.Equal("New title", row.Title);
         Assert.Equal(new DateOnly(2024, 7, 8), row.EndDate);
+    }
+
+    [Fact]
+    public async Task Prominence_starts_standard_and_put_round_trips()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var project = await CreateProjectAsync(api);
+        Assert.Equal(Prominence.Standard, project.Prominence);
+
+        var resp = await api.PutAsJsonAsync($"/projects/{project.Id}/prominence", new SetProminenceRequest { Prominence = Prominence.Featured }, TestJson.Options);
+        resp.EnsureSuccessStatusCode();
+
+        Assert.Equal(Prominence.Featured, (await resp.Content.ReadFromJsonAsync<ProjectDto>(TestJson.Options))!.Prominence);
+        Assert.Contains("\"prominence\":\"Featured\"", await api.GetStringAsync($"/projects/{project.Id}"));
+        Assert.Equal(Prominence.Featured, (await api.GetFromJsonAsync<List<ProjectDto>>("/projects", TestJson.Options))!.Single().Prominence);
+    }
+
+    [Fact]
+    public async Task Prominence_of_another_users_project_is_404()
+    {
+        var anna = Factory.ApiClient("anna@strivo.se");
+        var project = await CreateProjectAsync(anna);
+
+        var resp = await Factory.ApiClient("bob@strivo.se").PutAsJsonAsync($"/projects/{project.Id}/prominence", new SetProminenceRequest { Prominence = Prominence.Featured }, TestJson.Options);
+
+        Assert.Equal(HttpStatusCode.NotFound, resp.StatusCode);
+        Assert.Equal(Prominence.Standard, (await anna.GetFromJsonAsync<ProjectDto>($"/projects/{project.Id}", TestJson.Options))!.Prominence);
     }
 }

@@ -29,6 +29,9 @@ public sealed class SkillsHandler(CurrentUser user, SkillService skills)
     public async Task<Results<Ok<SkillDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> SetPublishedAsync(Guid id, bool published, CancellationToken ct) =>
         OpResultMap.OkNotFoundProblem(await skills.SetPublishedAsync((await user.GetAsync(ct)).Id, id, published, ct));
 
+    public async Task<Results<Ok<SkillDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> SetProminenceAsync(Guid id, SetProminenceRequest body, CancellationToken ct) =>
+        OpResultMap.OkNotFoundProblem(await skills.SetProminenceAsync((await user.GetAsync(ct)).Id, id, body.Prominence, ct));
+
     public async Task<Results<Ok<SkillDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> LearnAsync(Guid id, LearnSkillRequest body, CancellationToken ct) =>
         OpResultMap.OkNotFoundProblem(await skills.LearnAsync((await user.GetAsync(ct)).Id, id, body, ct));
 

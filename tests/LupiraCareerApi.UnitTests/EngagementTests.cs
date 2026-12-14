@@ -78,6 +78,15 @@ public class EngagementTests
     }
 
     [Fact]
+    public void Starts_standard_and_follows_prominence_set()
+    {
+        var (e, id, _, _) = Started();
+        Assert.Equal(Prominence.Standard, e.Prominence);
+        e.Apply(new EngagementProminenceSet(id, Prominence.Unlisted));
+        Assert.Equal(Prominence.Unlisted, e.Prominence);
+    }
+
+    [Fact]
     public void StartCorrected_moves_the_start_date()
     {
         var (e, id, _, _) = Started();

@@ -2,6 +2,7 @@ using Lupira.Results;
 using LupiraCareerApi.Core.Domain.Engagements;
 using LupiraCareerApi.Core.Domain.Projects;
 using LupiraCareerApi.Core.Domain.Projects.Events;
+using LupiraCareerApi.Core.Domain.Shared;
 using LupiraCareerApi.Core.Dtos;
 using LupiraCareerApi.Core.Mappers;
 using Marten;
@@ -97,6 +98,9 @@ public sealed class ProjectService(IDocumentSession session)
 
     public Task<OpResult<ProjectDto>> SetPublishedAsync(Guid ownerId, Guid id, bool published, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, published ? new ProjectPublished(id) : new ProjectUnpublished(id), ct);
+
+    public Task<OpResult<ProjectDto>> SetProminenceAsync(Guid ownerId, Guid id, Prominence prominence, CancellationToken ct = default) =>
+        AppendAsync(ownerId, id, new ProjectProminenceSet(id, prominence), ct);
 
     private async Task<OpResult<ProjectDto>> AppendAsync(Guid ownerId, Guid id, object @event, CancellationToken ct)
     {

@@ -1,3 +1,4 @@
+using LupiraCareerApi.Core.Domain.Shared;
 using LupiraCareerApi.Core.Domain.Skills;
 using LupiraCareerApi.Core.Domain.Skills.Events;
 using Xunit;
@@ -92,5 +93,14 @@ public class SkillTests
         Assert.True(s.IsPublished);
         s.Apply(new SkillUnpublished(id));
         Assert.False(s.IsPublished);
+    }
+
+    [Fact]
+    public void Starts_standard_and_follows_prominence_set()
+    {
+        var (s, id) = Registered();
+        Assert.Equal(Prominence.Standard, s.Prominence);
+        s.Apply(new SkillProminenceSet(id, Prominence.Featured));
+        Assert.Equal(Prominence.Featured, s.Prominence);
     }
 }

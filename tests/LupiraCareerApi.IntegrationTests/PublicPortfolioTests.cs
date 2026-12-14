@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Lupira.Testing.Postgres;
 using LupiraCareerApi.Core.Domain.Profiles;
+using LupiraCareerApi.Core.Domain.Shared;
 using LupiraCareerApi.Core.Dtos;
 using Xunit;
 
@@ -113,6 +114,51 @@ public class PublicPortfolioTests(CareerApiTestFactory f) : IntegrationTest(f)
     }
 
     [Fact]
+    public async Task Public_reads_carry_prominence()
+    {
+        var owner = Factory.ApiClient("anna@strivo.se");
+        await PublishAsync(owner, "anna");
+        var eng = await CreateEngagementAsync(owner, (await CreateOrganizationAsync(owner)).Id);
+        var project = await CreateProjectAsync(owner, "Rebuild", eng.Id);
+        var skill = await RegisterSkillAsync(owner);
+        await PublishItemAsync(owner, "engagements", eng.Id);
+        await PublishItemAsync(owner, "projects", project.Id);
+        await PublishItemAsync(owner, "skills", skill.Id);
+        await SetProminenceAsync(owner, "projects", project.Id, Prominence.Featured);
+        await SetProminenceAsync(owner, "skills", skill.Id, Prominence.Unlisted);
+
+        var caller = Factory.ApiClient("svc@lupira.local");
+        var portfolio = await caller.GetFromJsonAsync<PublicPortfolioDto>("/public/anna", TestJson.Options);
+        Assert.Equal(Prominence.Standard, Assert.Single(portfolio!.Engagements).Prominence);
+        Assert.Equal(Prominence.Featured, Assert.Single(portfolio.Projects).Prominence);
+        Assert.Equal(Prominence.Unlisted, Assert.Single(portfolio.Skills).Prominence);
+
+        Assert.Equal(Prominence.Featured, Assert.Single((await caller.GetFromJsonAsync<List<ProjectDto>>("/public/anna/projects", TestJson.Options))!).Prominence);
+        Assert.Contains("\"prominence\":\"Featured\"", await caller.GetStringAsync($"/public/anna/projects/{project.Id}"));
+        Assert.Equal(Prominence.Unlisted, Assert.Single((await caller.GetFromJsonAsync<List<SkillDto>>("/public/anna/skills", TestJson.Options))!).Prominence);
+        Assert.Equal(Prominence.Unlisted, (await caller.GetFromJsonAsync<SkillDto>($"/public/anna/skills/{skill.Id}", TestJson.Options))!.Prominence);
+    }
+
+    [Fact]
+    public async Task An_unlisted_engagement_stays_public_with_its_projects()
+    {
+        var owner = Factory.ApiClient("anna@strivo.se");
+        await PublishAsync(owner, "anna");
+        var eng = await CreateEngagementAsync(owner, (await CreateOrganizationAsync(owner)).Id);
+        var project = await CreateProjectAsync(owner, "Rebuild", eng.Id);
+        await PublishItemAsync(owner, "engagements", eng.Id);
+        await PublishItemAsync(owner, "projects", project.Id);
+        await SetProminenceAsync(owner, "engagements", eng.Id, Prominence.Unlisted);
+
+        var caller = Factory.ApiClient("svc@lupira.local");
+        Assert.Equal(Prominence.Unlisted, Assert.Single((await caller.GetFromJsonAsync<List<EngagementDto>>("/public/anna/engagements", TestJson.Options))!).Prominence);
+        Assert.Equal(Prominence.Unlisted, (await caller.GetFromJsonAsync<EngagementDto>($"/public/anna/engagements/{eng.Id}", TestJson.Options))!.Prominence);
+        Assert.Equal(project.Id, Assert.Single((await caller.GetFromJsonAsync<List<ProjectDto>>("/public/anna/projects", TestJson.Options))!).Id);
+        Assert.Equal(eng.Id, (await caller.GetFromJsonAsync<ProjectDto>($"/public/anna/projects/{project.Id}", TestJson.Options))!.EngagementId);
+        Assert.Equal(HttpStatusCode.OK, (await caller.GetAsync($"/public/anna/projects/by-slug/{project.Slug}")).StatusCode);
+    }
+
+    [Fact]
     public async Task Publishing_requires_a_handle()
     {
         var owner = Factory.ApiClient("anna@strivo.se");
@@ -136,6 +182,9 @@ public class PublicPortfolioTests(CareerApiTestFactory f) : IntegrationTest(f)
         var resp = await api.PutAsJsonAsync("/profile", Profile(handle), TestJson.Options);
         resp.EnsureSuccessStatusCode();
     }
+
+    private static async Task SetProminenceAsync(HttpClient api, string collection, Guid id, Prominence prominence) =>
+        (await api.PutAsJsonAsync($"/{collection}/{id}/prominence", new SetProminenceRequest { Prominence = prominence }, TestJson.Options)).EnsureSuccessStatusCode();
 
     private static UpdateProfileRequest Profile(string handle, bool published = true) => new()
     {

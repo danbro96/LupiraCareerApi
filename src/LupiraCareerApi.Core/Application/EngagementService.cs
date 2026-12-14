@@ -84,6 +84,9 @@ public sealed class EngagementService(IDocumentSession session)
     public Task<OpResult<EngagementDto>> SetPublishedAsync(Guid ownerId, Guid id, bool published, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, published ? new EngagementPublished(id) : new EngagementUnpublished(id), ct);
 
+    public Task<OpResult<EngagementDto>> SetProminenceAsync(Guid ownerId, Guid id, Prominence prominence, CancellationToken ct = default) =>
+        AppendAsync(ownerId, id, new EngagementProminenceSet(id, prominence), ct);
+
     /// <summary>Removes a mistaken engagement from every read; its event stream is kept.</summary>
     public async Task<OpResult> DiscardAsync(Guid ownerId, Guid id, CancellationToken ct = default)
     {

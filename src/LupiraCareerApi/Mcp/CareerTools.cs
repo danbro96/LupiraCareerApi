@@ -394,6 +394,27 @@ public sealed class CareerTools
         return new PublicationDto { Kind = kind, Id = id, IsPublished = isPublished };
     }
 
+    [McpServerTool(Name = "set_prominence", UseStructuredContent = true)]
+    [Description("Set how prominently an engagement, project or skill shows on the caller's public portfolio. " +
+        "Standard is the default. Featured items are shown first. Unlisted items stay public but are left out of " +
+        "listings; an Unlisted engagement is still named on its projects. Independent of set_published.")]
+    public static async Task<ProminenceDto> SetProminence(
+        EngagementService engagements, ProjectService projects, SkillService skills, CurrentUser user,
+        [Description("What kind of item the id names: Engagement, Project or Skill.")] PortfolioItemKind kind,
+        [Description("The item id.")] Guid id,
+        [Description("The new prominence.")] Prominence prominence)
+    {
+        var ownerId = (await user.GetAsync()).Id;
+        var set = kind switch
+        {
+            PortfolioItemKind.Engagement => (await engagements.SetProminenceAsync(ownerId, id, prominence)).Require().Prominence,
+            PortfolioItemKind.Project => (await projects.SetProminenceAsync(ownerId, id, prominence)).Require().Prominence,
+            PortfolioItemKind.Skill => (await skills.SetProminenceAsync(ownerId, id, prominence)).Require().Prominence,
+            _ => OpResult<Prominence>.Invalid("Prominence applies to engagements, projects and skills only.").Require(),
+        };
+        return new ProminenceDto { Kind = kind, Id = id, Prominence = set };
+    }
+
     [McpServerTool(Name = "list_media", UseStructuredContent = true)]
     [Description("List the caller's media assets — images and clips illustrating projects and skills — each with a " +
         "presigned read URL and the projects and skills it is linked to.")]

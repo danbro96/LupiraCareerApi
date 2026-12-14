@@ -1,3 +1,4 @@
+using LupiraCareerApi.Core.Domain.Shared;
 using LupiraCareerApi.Core.Domain.Skills.Events;
 
 namespace LupiraCareerApi.Core.Domain.Skills;
@@ -23,6 +24,8 @@ public class Skill
     public bool Retired { get; set; }
 
     public bool IsPublished { get; set; }
+
+    public Prominence Prominence { get; set; }
 
     public DateOnly? FirstLearnedOn { get; set; }
 
@@ -55,6 +58,8 @@ public class Skill
     public void Apply(SkillPublished _) => IsPublished = true;
 
     public void Apply(SkillUnpublished _) => IsPublished = false;
+
+    public void Apply(SkillProminenceSet e) => Prominence = e.Prominence;
 
     public void Apply(SkillLearned e)
     {

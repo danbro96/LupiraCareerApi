@@ -1029,6 +1029,82 @@
         ]
       }
     },
+    "/engagements/{id}/prominence": {
+      "put": {
+        "tags": [
+          "Engagements"
+        ],
+        "operationId": "SetEngagementProminence",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetProminenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/engagements/{id}/titles": {
       "post": {
         "tags": [
@@ -2013,6 +2089,82 @@
         ]
       }
     },
+    "/projects/{id}/prominence": {
+      "put": {
+        "tags": [
+          "Projects"
+        ],
+        "operationId": "SetProjectProminence",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetProminenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/projects/{id}/engagement": {
       "put": {
         "tags": [
@@ -2893,6 +3045,82 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/skills/{id}/prominence": {
+      "put": {
+        "tags": [
+          "Skills"
+        ],
+        "operationId": "SetSkillProminence",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetProminenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -7066,6 +7294,7 @@
           "organizationId",
           "start",
           "isPublished",
+          "prominence",
           "titles",
           "skillIds"
         ],
@@ -7117,6 +7346,9 @@
           },
           "isPublished": {
             "type": "boolean"
+          },
+          "prominence": {
+            "$ref": "#/components/schemas/Prominence"
           },
           "currentTitle": {
             "type": [
@@ -7745,6 +7977,7 @@
           "slug",
           "status",
           "isPublished",
+          "prominence",
           "skillIds"
         ],
         "type": "object",
@@ -7813,6 +8046,9 @@
           "isPublished": {
             "type": "boolean"
           },
+          "prominence": {
+            "$ref": "#/components/schemas/Prominence"
+          },
           "skillIds": {
             "type": "array",
             "items": {
@@ -7852,6 +8088,13 @@
           "Shipped",
           "Shelved",
           "Archived"
+        ]
+      },
+      "Prominence": {
+        "enum": [
+          "Standard",
+          "Featured",
+          "Unlisted"
         ]
       },
       "PublicPortfolioDto": {
@@ -8173,6 +8416,17 @@
           }
         }
       },
+      "SetProminenceRequest": {
+        "required": [
+          "prominence"
+        ],
+        "type": "object",
+        "properties": {
+          "prominence": {
+            "$ref": "#/components/schemas/Prominence"
+          }
+        }
+      },
       "ShelveProjectRequest": {
         "required": [
           "shelvedOn"
@@ -8235,6 +8489,7 @@
           "aliases",
           "retired",
           "isPublished",
+          "prominence",
           "currentMaturity"
         ],
         "type": "object",
@@ -8267,6 +8522,9 @@
           },
           "isPublished": {
             "type": "boolean"
+          },
+          "prominence": {
+            "$ref": "#/components/schemas/Prominence"
           },
           "firstLearnedOn": {
             "type": [

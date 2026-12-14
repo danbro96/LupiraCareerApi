@@ -37,4 +37,7 @@ public sealed class EngagementsHandler(CurrentUser user, EngagementService engag
 
     public async Task<Results<Ok<EngagementDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> SetPublishedAsync(Guid id, bool published, CancellationToken ct) =>
         OpResultMap.OkNotFoundProblem(await engagements.SetPublishedAsync((await user.GetAsync(ct)).Id, id, published, ct));
+
+    public async Task<Results<Ok<EngagementDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> SetProminenceAsync(Guid id, SetProminenceRequest body, CancellationToken ct) =>
+        OpResultMap.OkNotFoundProblem(await engagements.SetProminenceAsync((await user.GetAsync(ct)).Id, id, body.Prominence, ct));
 }

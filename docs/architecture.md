@@ -51,6 +51,7 @@ classDiagram
         TitleEpoch[] Titles
         Guid[] SkillIds
         bool IsPublished
+        Prominence Prominence
     }
     class Project {
         <<aggregate>>
@@ -62,6 +63,7 @@ classDiagram
         Guid? EngagementId
         Guid[] SkillIds
         bool IsPublished
+        Prominence Prominence
     }
     class Skill {
         <<aggregate>>
@@ -71,6 +73,7 @@ classDiagram
         Guid? ParentSkillId
         bool Retired
         bool IsPublished
+        Prominence Prominence
     }
     class Goal {
         <<aggregate>>
@@ -145,9 +148,9 @@ read-your-write.
 
 | Aggregate | What it is | Notable transitions |
 |---|---|---|
-| **Engagement** | A time-boxed relationship with an organization (employment / study / volunteer / hobby / open-source), carrying a history of job titles (`TitleEpoch`). | start/end, correct start, retitle, relocate, attach/detach skill, publish/unpublish, discard |
-| **Project** | A piece of work, optionally filed under an engagement, with a lifecycle. | ship / shelve / archive / reopen, correct start, reclassify, attach/detach skill, publish/unpublish |
-| **Skill** | A competence whose maturity evolves through dated edge events. Self-referential (`ParentSkillId`) for skill hierarchies. | learn, revise learning, apply, deepen, retract deepening, teach, reference, combine, retire, publish/unpublish |
+| **Engagement** | A time-boxed relationship with an organization (employment / study / volunteer / hobby / open-source), carrying a history of job titles (`TitleEpoch`). | start/end, correct start, retitle, relocate, attach/detach skill, publish/unpublish, set prominence, discard |
+| **Project** | A piece of work, optionally filed under an engagement, with a lifecycle. | ship / shelve / archive / reopen, correct start, reclassify, attach/detach skill, publish/unpublish, set prominence |
+| **Skill** | A competence whose maturity evolves through dated edge events. Self-referential (`ParentSkillId`) for skill hierarchies. | learn, revise learning, apply, deepen, retract deepening, teach, reference, combine, retire, publish/unpublish, set prominence |
 | **Goal** | A skill-development target. **Private by design** — never on a public path. | record progress, achieve (with evidence artifact), abandon |
 | **Artifact** | External evidence of work — repo, PR, talk, certification, paper — linkable to projects, skills, engagements (each link carries a role). | register, update, link/unlink, archive, publish/unpublish |
 | **MediaAsset** | An image/media blob illustrating projects and skills; `BlobRef` is the object-store key (see [Media storage](#media-storage)). | register, link/unlink, replace, archive, publish/unpublish |
@@ -160,6 +163,10 @@ Engagements, projects, skills, artifacts and media start **private**; publishing
 status. The public surface (`/public/{handle}`, `PublicPortfolioService`) shows an item only when it is
 published and not archived or retired; a project also needs its engagement published. Links and skill-timeline
 entries that point at a hidden item are dropped from public responses.
+
+Engagements, projects and skills also carry a **prominence** — `Standard` (default), `Featured` or `Unlisted` —
+a presentation hint independent of publishing. It is returned on owner and public reads but never filters
+anything here; clients decide how to show it (featured first, unlisted left out of listings).
 
 Enums (e.g. `EngagementKind`, `ProjectStatus`, `SkillCategory`, `Maturity` =
 `Aware → Working → Fluent → Expert → Teaching`) serialize **as strings**.

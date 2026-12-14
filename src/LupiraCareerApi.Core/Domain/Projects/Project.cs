@@ -1,5 +1,6 @@
 using LupiraCareerApi.Core.Domain.Engagements;
 using LupiraCareerApi.Core.Domain.Projects.Events;
+using LupiraCareerApi.Core.Domain.Shared;
 
 namespace LupiraCareerApi.Core.Domain.Projects;
 
@@ -36,6 +37,8 @@ public class Project
     public ProjectStatus Status { get; set; } = ProjectStatus.Active;
 
     public bool IsPublished { get; set; }
+
+    public Prominence Prominence { get; set; }
 
     public List<Guid> SkillIds { get; set; } = new();
 
@@ -103,4 +106,6 @@ public class Project
     public void Apply(ProjectPublished _) => IsPublished = true;
 
     public void Apply(ProjectUnpublished _) => IsPublished = false;
+
+    public void Apply(ProjectProminenceSet e) => Prominence = e.Prominence;
 }

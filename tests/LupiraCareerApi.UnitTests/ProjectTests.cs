@@ -1,5 +1,6 @@
 using LupiraCareerApi.Core.Domain.Projects;
 using LupiraCareerApi.Core.Domain.Projects.Events;
+using LupiraCareerApi.Core.Domain.Shared;
 using Xunit;
 
 namespace LupiraCareerApi.UnitTests;
@@ -61,6 +62,15 @@ public class ProjectTests
         Assert.True(p.IsPublished);
         p.Apply(new ProjectUnpublished(id));
         Assert.False(p.IsPublished);
+    }
+
+    [Fact]
+    public void Starts_standard_and_follows_prominence_set()
+    {
+        var (p, id) = Started();
+        Assert.Equal(Prominence.Standard, p.Prominence);
+        p.Apply(new ProjectProminenceSet(id, Prominence.Featured));
+        Assert.Equal(Prominence.Featured, p.Prominence);
     }
 
     [Fact]

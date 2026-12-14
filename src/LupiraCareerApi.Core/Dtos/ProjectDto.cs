@@ -1,4 +1,5 @@
 using LupiraCareerApi.Core.Domain.Projects;
+using LupiraCareerApi.Core.Domain.Shared;
 
 namespace LupiraCareerApi.Core.Dtos;
 
@@ -29,6 +30,8 @@ public sealed class ProjectDto
     public required ProjectStatus Status { get; set; }
 
     public required bool IsPublished { get; set; }
+
+    public required Prominence Prominence { get; set; }
 
     public required IReadOnlyList<Guid> SkillIds { get; set; }
 }

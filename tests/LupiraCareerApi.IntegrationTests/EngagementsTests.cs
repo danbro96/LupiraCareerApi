@@ -184,4 +184,30 @@ public class EngagementsTests(CareerApiTestFactory f) : IntegrationTest(f)
 
         Assert.Equal(HttpStatusCode.NotFound, resp.StatusCode);
     }
+
+    [Fact]
+    public async Task Prominence_starts_standard_and_put_round_trips()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var eng = await CreateEngagementAsync(api, (await CreateOrganizationAsync(api)).Id);
+        Assert.Equal(Prominence.Standard, eng.Prominence);
+
+        var resp = await api.PutAsJsonAsync($"/engagements/{eng.Id}/prominence", new SetProminenceRequest { Prominence = Prominence.Unlisted }, TestJson.Options);
+        resp.EnsureSuccessStatusCode();
+
+        Assert.Equal(Prominence.Unlisted, (await resp.Content.ReadFromJsonAsync<EngagementDto>(TestJson.Options))!.Prominence);
+        Assert.Equal(Prominence.Unlisted, (await api.GetFromJsonAsync<EngagementDto>($"/engagements/{eng.Id}", TestJson.Options))!.Prominence);
+    }
+
+    [Fact]
+    public async Task Prominence_of_another_users_engagement_is_404()
+    {
+        var anna = Factory.ApiClient("anna@strivo.se");
+        var eng = await CreateEngagementAsync(anna, (await CreateOrganizationAsync(anna)).Id);
+
+        var resp = await Factory.ApiClient("bob@x.test").PutAsJsonAsync($"/engagements/{eng.Id}/prominence", new SetProminenceRequest { Prominence = Prominence.Featured }, TestJson.Options);
+
+        Assert.Equal(HttpStatusCode.NotFound, resp.StatusCode);
+        Assert.Equal(Prominence.Standard, (await anna.GetFromJsonAsync<EngagementDto>($"/engagements/{eng.Id}", TestJson.Options))!.Prominence);
+    }
 }

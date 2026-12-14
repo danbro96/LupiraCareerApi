@@ -52,4 +52,7 @@ public sealed class ProjectsHandler(CurrentUser user, ProjectService projects, A
 
     public async Task<Results<Ok<ProjectDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> SetPublishedAsync(Guid id, bool published, CancellationToken ct) =>
         OpResultMap.OkNotFoundProblem(await projects.SetPublishedAsync((await user.GetAsync(ct)).Id, id, published, ct));
+
+    public async Task<Results<Ok<ProjectDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> SetProminenceAsync(Guid id, SetProminenceRequest body, CancellationToken ct) =>
+        OpResultMap.OkNotFoundProblem(await projects.SetProminenceAsync((await user.GetAsync(ct)).Id, id, body.Prominence, ct));
 }

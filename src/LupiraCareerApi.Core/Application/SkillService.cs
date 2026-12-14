@@ -1,4 +1,5 @@
 using Lupira.Results;
+using LupiraCareerApi.Core.Domain.Shared;
 using LupiraCareerApi.Core.Domain.Skills;
 using LupiraCareerApi.Core.Domain.Skills.Events;
 using LupiraCareerApi.Core.Dtos;
@@ -54,6 +55,9 @@ public sealed class SkillService(IDocumentSession session)
 
     public Task<OpResult<SkillDto>> SetPublishedAsync(Guid ownerId, Guid id, bool published, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, published ? new SkillPublished(id) : new SkillUnpublished(id), ct);
+
+    public Task<OpResult<SkillDto>> SetProminenceAsync(Guid ownerId, Guid id, Prominence prominence, CancellationToken ct = default) =>
+        AppendAsync(ownerId, id, new SkillProminenceSet(id, prominence), ct);
 
     public Task<OpResult<SkillDto>> LearnAsync(Guid ownerId, Guid id, LearnSkillRequest r, CancellationToken ct = default) =>
         AppendEdgeAsync(ownerId, id, r.Context, new SkillLearned(id, r.OccurredOn, r.InitialMaturity, r.Context, r.Evidence, r.Location), ct);

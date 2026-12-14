@@ -216,4 +216,30 @@ public class SkillsTests(CareerApiTestFactory f) : IntegrationTest(f)
         Assert.Equal(HttpStatusCode.NotFound, (await api.GetAsync($"/skills/{missing}/timeline")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await api.GetAsync($"/skills/{missing}/maturity")).StatusCode);
     }
+
+    [Fact]
+    public async Task Prominence_starts_standard_and_put_round_trips()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var skill = await RegisterSkillAsync(api);
+        Assert.Equal(Prominence.Standard, skill.Prominence);
+
+        var resp = await api.PutAsJsonAsync($"/skills/{skill.Id}/prominence", new SetProminenceRequest { Prominence = Prominence.Featured }, TestJson.Options);
+        resp.EnsureSuccessStatusCode();
+
+        Assert.Equal(Prominence.Featured, (await resp.Content.ReadFromJsonAsync<SkillDto>(TestJson.Options))!.Prominence);
+        Assert.Equal(Prominence.Featured, (await api.GetFromJsonAsync<SkillDto>($"/skills/{skill.Id}", TestJson.Options))!.Prominence);
+    }
+
+    [Fact]
+    public async Task Prominence_of_another_users_skill_is_404()
+    {
+        var anna = Factory.ApiClient("anna@strivo.se");
+        var skill = await RegisterSkillAsync(anna);
+
+        var resp = await Factory.ApiClient("bob@strivo.se").PutAsJsonAsync($"/skills/{skill.Id}/prominence", new SetProminenceRequest { Prominence = Prominence.Unlisted }, TestJson.Options);
+
+        Assert.Equal(HttpStatusCode.NotFound, resp.StatusCode);
+        Assert.Equal(Prominence.Standard, (await anna.GetFromJsonAsync<SkillDto>($"/skills/{skill.Id}", TestJson.Options))!.Prominence);
+    }
 }

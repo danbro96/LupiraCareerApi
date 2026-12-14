@@ -86,6 +86,7 @@ public static class MartenRegistrations
         opts.Events.MapEventType<EngagementSkillDetached>("engagement_skill_detached");
         opts.Events.MapEventType<EngagementPublished>("engagement_published");
         opts.Events.MapEventType<EngagementUnpublished>("engagement_unpublished");
+        opts.Events.MapEventType<EngagementProminenceSet>("engagement_prominence_set");
         opts.Events.MapEventType<EngagementStartCorrected>("engagement_start_corrected");
         opts.Events.MapEventType<EngagementDiscarded>("engagement_discarded");
 
@@ -105,6 +106,7 @@ public static class MartenRegistrations
         opts.Events.MapEventType<ProjectSkillDetached>("project_skill_detached");
         opts.Events.MapEventType<ProjectPublished>("project_published");
         opts.Events.MapEventType<ProjectUnpublished>("project_unpublished");
+        opts.Events.MapEventType<ProjectProminenceSet>("project_prominence_set");
         opts.Events.MapEventType<ProjectStartCorrected>("project_start_corrected");
         opts.Events.MapEventType<ProjectReclassified>("project_reclassified");
 
@@ -116,6 +118,7 @@ public static class MartenRegistrations
         opts.Events.MapEventType<SkillRetired>("skill_retired");
         opts.Events.MapEventType<SkillPublished>("skill_published");
         opts.Events.MapEventType<SkillUnpublished>("skill_unpublished");
+        opts.Events.MapEventType<SkillProminenceSet>("skill_prominence_set");
         opts.Events.MapEventType<SkillLearned>("skill_learned");
         opts.Events.MapEventType<SkillLearningRevised>("skill_learning_revised");
         opts.Events.MapEventType<SkillApplied>("skill_applied");
