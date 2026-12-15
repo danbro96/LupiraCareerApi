@@ -83,6 +83,23 @@ public class EngagementsTests(CareerApiTestFactory f) : IntegrationTest(f)
     }
 
     [Fact]
+    public async Task Title_patch_moves_the_start()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var org = await CreateOrganizationAsync(api);
+        var eng = await CreateEngagementAsync(api, org.Id);
+
+        await api.PostAsJsonAsync($"/engagements/{eng.Id}/titles", new AssumeTitleRequest { Text = "Intern", EffectiveFrom = new DateOnly(2020, 1, 1) }, TestJson.Options);
+        var afterSecond = await (await api.PostAsJsonAsync($"/engagements/{eng.Id}/titles", new AssumeTitleRequest { Text = "Developer", EffectiveFrom = new DateOnly(2022, 6, 1) }, TestJson.Options)).Content.ReadFromJsonAsync<EngagementDto>(TestJson.Options);
+        var developerId = afterSecond!.Titles.Single(t => t.Text == "Developer").TitleId;
+
+        var resp = await api.PatchAsJsonAsync($"/engagements/{eng.Id}/titles/{developerId}", new UpdateTitleRequest { From = new DateOnly(2022, 3, 1) }, TestJson.Options);
+        resp.EnsureSuccessStatusCode();
+        var patched = await resp.Content.ReadFromJsonAsync<EngagementDto>(TestJson.Options);
+        Assert.Equal(new DateOnly(2022, 3, 1), patched!.Titles.Single(t => t.TitleId == developerId).From);
+    }
+
+    [Fact]
     public async Task Skill_attach_then_detach()
     {
         var api = Factory.ApiClient("anna@strivo.se");

@@ -66,6 +66,7 @@ public sealed class EngagementService(IDocumentSession session)
         if (e is null) return OpResult<EngagementDto>.NotFound();
         if (e.Titles.All(t => t.TitleId != titleId)) return OpResult<EngagementDto>.NotFound();
         if (r.Text is not null) session.Events.Append(id, new TitleRevised(id, titleId, r.Text));
+        if (r.From is DateOnly from) session.Events.Append(id, new TitleStartCorrected(id, titleId, from));
         if (r.RetiredOn is DateOnly to) session.Events.Append(id, new TitleRetired(id, titleId, to));
         await session.SaveChangesAsync(ct);
         return await GetAsync(ownerId, id, ct);

@@ -59,8 +59,9 @@ public sealed class CareerTools
         (await engagements.AssumeTitleAsync((await user.GetAsync()).Id, engagementId, request)).Require();
 
     [McpServerTool(Name = "update_title", UseStructuredContent = true)]
-    [Description("Correct a title's wording or close it on a date without a successor. The title id comes from " +
-        "the engagement's title history (list_engagements). Use assume_title instead for a new role.")]
+    [Description("Correct a title's wording or start date, or close it on a date without a successor. Moving a start " +
+        "does not adjust the previous title's end. The title id comes from the engagement's title history " +
+        "(list_engagements). Use assume_title instead for a new role.")]
     public static async Task<EngagementDto> UpdateTitle(
         EngagementService engagements, CurrentUser user,
         [Description("The engagement id.")] Guid engagementId,

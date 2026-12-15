@@ -42,6 +42,21 @@ public class EngagementTests
     }
 
     [Fact]
+    public void TitleStartCorrected_moves_only_that_epochs_start()
+    {
+        var (e, id, _, _) = Started();
+        var t1 = Guid.NewGuid();
+        var t2 = Guid.NewGuid();
+        e.Apply(new TitleAssumed(id, t1, "Intern", new DateOnly(2020, 1, 1)));
+        e.Apply(new TitleAssumed(id, t2, "Developer", new DateOnly(2022, 6, 1)));
+        e.Apply(new TitleStartCorrected(id, t2, new DateOnly(2022, 3, 1)));
+
+        Assert.Equal(new DateOnly(2022, 3, 1), e.Titles.Single(t => t.TitleId == t2).From);
+        Assert.Equal(new DateOnly(2020, 1, 1), e.Titles.Single(t => t.TitleId == t1).From);
+        Assert.Equal(new DateOnly(2022, 6, 1), e.Titles.Single(t => t.TitleId == t1).To);
+    }
+
+    [Fact]
     public void Ended_and_relocated_and_reclassified_apply()
     {
         var (e, id, _, _) = Started();

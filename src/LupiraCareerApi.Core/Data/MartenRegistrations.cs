@@ -82,6 +82,7 @@ public static class MartenRegistrations
         opts.Events.MapEventType<TitleAssumed>("title_assumed");
         opts.Events.MapEventType<TitleRevised>("title_revised");
         opts.Events.MapEventType<TitleRetired>("title_retired");
+        opts.Events.MapEventType<TitleStartCorrected>("title_start_corrected");
         opts.Events.MapEventType<EngagementSkillAttached>("engagement_skill_attached");
         opts.Events.MapEventType<EngagementSkillDetached>("engagement_skill_detached");
         opts.Events.MapEventType<EngagementPublished>("engagement_published");

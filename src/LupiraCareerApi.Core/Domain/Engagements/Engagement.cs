@@ -80,6 +80,12 @@ public class Engagement
         if (t is not null) t.Text = e.NewText;
     }
 
+    public void Apply(TitleStartCorrected e)
+    {
+        var t = Titles.FirstOrDefault(x => x.TitleId == e.TitleId);
+        if (t is not null) t.From = e.NewFrom;
+    }
+
     public void Apply(TitleRetired e)
     {
         var t = Titles.FirstOrDefault(x => x.TitleId == e.TitleId);
