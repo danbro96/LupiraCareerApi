@@ -199,7 +199,7 @@ public sealed class CareerTools
     [McpServerTool(Name = "list_skills", UseStructuredContent = true)]
     [Description("List every skill on the caller's graph with the maturity it has reached — Aware, Working, " +
         "Fluent, Expert or Teaching. Skills are categorised (Language, Framework, Tool, Platform, Method, Domain, " +
-        "Other), may nest under a parent skill, and carry aliases so the same thing found under another name " +
+        "Other, SpokenLanguage), may nest under a parent skill, and carry aliases so the same thing found under another name " +
         "resolves to one entry. Retired skills are included and flagged, so filter on that when you only want the " +
         "live set. Maturity here is the current standing only — it does not return the history of how it got " +
         "there.")]
@@ -208,7 +208,8 @@ public sealed class CareerTools
 
     [McpServerTool(Name = "create_skill", UseStructuredContent = true)]
     [Description("Add a skill to the caller's graph, categorised as a Language, Framework, Tool, Platform, " +
-        "Method, Domain or Other. Give aliases for the other names the same skill goes by so later mentions " +
+        "Method, Domain, Other or SpokenLanguage (Swedish, English: a language one speaks, as opposed to a " +
+        "programming Language). Give aliases for the other names the same skill goes by so later mentions " +
         "resolve to this one entry, and set a parent skill to nest a specific under a general one (a framework " +
         "under its language, say). Check list_skills first — a skill the caller already has, possibly under an " +
         "alias, should not be created twice. This only registers the skill: learn_skill and deepen_skill set its " +

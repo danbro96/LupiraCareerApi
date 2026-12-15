@@ -8471,7 +8471,8 @@
           "Platform",
           "Method",
           "Domain",
-          "Other"
+          "Other",
+          "SpokenLanguage"
         ]
       },
       "SkillContextKind": {

@@ -34,6 +34,21 @@ public class SkillsTests(CareerApiTestFactory f) : IntegrationTest(f)
     }
 
     [Fact]
+    public async Task A_skill_can_be_registered_and_recategorized_as_a_spoken_language()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+
+        var registered = await api.PostAsJsonAsync("/skills", new RegisterSkillRequest { Name = "Swedish", Category = SkillCategory.SpokenLanguage, Aliases = null, ParentSkillId = null }, TestJson.Options);
+        registered.EnsureSuccessStatusCode();
+        Assert.Equal(SkillCategory.SpokenLanguage, (await registered.Content.ReadFromJsonAsync<SkillDto>(TestJson.Options))!.Category);
+
+        var other = await RegisterSkillAsync(api, "English");
+        var patched = await api.PatchAsJsonAsync($"/skills/{other.Id}", new UpdateSkillRequest { Category = SkillCategory.SpokenLanguage }, TestJson.Options);
+        patched.EnsureSuccessStatusCode();
+        Assert.Equal(SkillCategory.SpokenLanguage, (await patched.Content.ReadFromJsonAsync<SkillDto>(TestJson.Options))!.Category);
+    }
+
+    [Fact]
     public async Task A_parent_skill_must_be_yours_and_not_the_skill_or_its_sub_skill()
     {
         var api = Factory.ApiClient("anna@strivo.se");

@@ -9,4 +9,5 @@ public enum SkillCategory
     Method,
     Domain,
     Other,
+    SpokenLanguage,
 }
