@@ -56,6 +56,9 @@ public sealed class ProjectService(IDocumentSession session)
         if (newSlug is not null && await CheckSlugAsync(ownerId, id, newSlug, ct) is { } slugProblem) return slugProblem;
         if (r.Hours is int hours && (hours < 0 || p.Skills.Any(l => l.Hours > hours && hours > 0)))
             return OpResult<ProjectDto>.Invalid("Hours must be positive and cover every skill link's hours.");
+        if (r.TeamSize < 0) return OpResult<ProjectDto>.Invalid("TeamSize must be positive.");
+        if (r.Impact?.Any(i => string.IsNullOrWhiteSpace(i.Label) || string.IsNullOrWhiteSpace(i.Value)) == true)
+            return OpResult<ProjectDto>.Invalid("Every impact figure needs a label and a value.");
         if (r.Title is not null) session.Events.Append(id, new ProjectRenamed(id, r.Title.Trim()));
         if (newSlug is not null) session.Events.Append(id, new ProjectSlugSet(id, newSlug));
         if (r.Kind is ProjectKind kind) session.Events.Append(id, new ProjectReclassified(id, kind));
@@ -65,6 +68,11 @@ public sealed class ProjectService(IDocumentSession session)
         if (r.Narrative is not null)
             session.Events.Append(id, new ProjectNarrated(id, string.IsNullOrWhiteSpace(r.Narrative) ? null : r.Narrative));
         if (r.Hours is int projectHours) session.Events.Append(id, new ProjectHoursSet(id, projectHours > 0 ? projectHours : null));
+        if (r.Role is ProjectRole role) session.Events.Append(id, new ProjectRoleSet(id, role));
+        if (r.TeamSize is int team) session.Events.Append(id, new ProjectTeamSizeSet(id, team > 0 ? team : null));
+        if (r.Audience is ProjectAudience audience) session.Events.Append(id, new ProjectAudienceSet(id, audience));
+        if (r.Impact is not null)
+            session.Events.Append(id, new ProjectImpactSet(id, [.. r.Impact.Select(i => new ImpactFigure { Label = i.Label.Trim(), Value = i.Value.Trim() })]));
         await session.SaveChangesAsync(ct);
         return await GetAsync(ownerId, id, ct);
     }

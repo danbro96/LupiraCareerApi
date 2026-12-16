@@ -42,6 +42,14 @@ public class Project
 
     public int? Hours { get; set; }
 
+    public ProjectRole? Role { get; set; }
+
+    public int? TeamSize { get; set; }
+
+    public ProjectAudience? Audience { get; set; }
+
+    public List<ImpactFigure> Impact { get; set; } = new();
+
     public List<ProjectSkillLink> Skills { get; set; } = new();
 
     public List<ProjectMilestone> Milestones { get; set; } = new();
@@ -116,6 +124,14 @@ public class Project
     public void Apply(ProjectSkillDetached e) => Skills.RemoveAll(l => l.SkillId == e.SkillId);
 
     public void Apply(ProjectHoursSet e) => Hours = e.Hours;
+
+    public void Apply(ProjectRoleSet e) => Role = e.Role;
+
+    public void Apply(ProjectTeamSizeSet e) => TeamSize = e.TeamSize;
+
+    public void Apply(ProjectAudienceSet e) => Audience = e.Audience;
+
+    public void Apply(ProjectImpactSet e) => Impact = [.. e.Figures];
 
     public void Apply(ProjectMilestoneRecorded e)
     {

@@ -48,6 +48,10 @@ public static class CareerMappers
         IsPublished = p.IsPublished,
         Prominence = p.Prominence,
         Hours = p.Hours,
+        Role = p.Role,
+        TeamSize = p.TeamSize,
+        Audience = p.Audience,
+        Impact = [.. p.Impact.Select(i => new ProjectImpactDto { Label = i.Label, Value = i.Value })],
         Skills = [.. p.Skills.Select(l => new ProjectSkillLinkDto { SkillId = l.SkillId, Intensity = l.Intensity, Hours = l.Hours })],
         Milestones = [.. p.Milestones.Select(m => new ProjectMilestoneDto { Id = m.Id, On = m.On, Title = m.Title, Note = m.Note, MediaId = m.MediaId })],
     };

@@ -28,6 +28,28 @@ public class McpProjectToolsTests(CareerApiTestFactory f) : IntegrationTest(f)
     }
 
     [Fact]
+    public async Task Update_project_sets_role_team_audience_and_impact()
+    {
+        var api = Factory.ApiClient(User);
+        var project = await CreateProjectAsync(api);
+
+        var got = await CallAsync(api, project.Id, "update_project", new()
+        {
+            ["projectId"] = project.Id,
+            ["request"] = new Dictionary<string, object?>
+            {
+                ["role"] = "Solo",
+                ["teamSize"] = 1,
+                ["audience"] = "Personal",
+                ["impact"] = new[] { new Dictionary<string, object?> { ["label"] = "Users", ["value"] = "3" } },
+            },
+        });
+
+        Assert.Equal((ProjectRole.Solo, 1, ProjectAudience.Personal), (got.Role, got.TeamSize, got.Audience));
+        Assert.Equal([("Users", "3")], got.Impact.Select(x => (x.Label, x.Value)));
+    }
+
+    [Fact]
     public async Task Ship_project_sets_status_end_and_outcome()
     {
         var api = Factory.ApiClient(User);

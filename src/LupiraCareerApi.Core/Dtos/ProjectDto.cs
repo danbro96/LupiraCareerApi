@@ -35,6 +35,14 @@ public sealed class ProjectDto
 
     public required int? Hours { get; set; }
 
+    public required ProjectRole? Role { get; set; }
+
+    public required int? TeamSize { get; set; }
+
+    public required ProjectAudience? Audience { get; set; }
+
+    public required IReadOnlyList<ProjectImpactDto> Impact { get; set; }
+
     public required IReadOnlyList<ProjectSkillLinkDto> Skills { get; set; }
 
     public required IReadOnlyList<ProjectMilestoneDto> Milestones { get; set; }

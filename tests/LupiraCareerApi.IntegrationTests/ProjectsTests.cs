@@ -325,4 +325,40 @@ public class ProjectsTests(CareerApiTestFactory f) : IntegrationTest(f)
 
         Assert.Equal(HttpStatusCode.NotFound, resp.StatusCode);
     }
+
+    [Fact]
+    public async Task Role_team_audience_and_impact_are_set_replaced_and_cleared()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var project = await CreateProjectAsync(api);
+
+        var set = await (await api.PatchAsJsonAsync($"/projects/{project.Id}", new UpdateProjectRequest
+        {
+            Role = ProjectRole.Lead,
+            TeamSize = 4,
+            Audience = ProjectAudience.Customers,
+            Impact = [new ImpactFigureRequest { Label = " Revenue ", Value = "1.89 MSEK" }, new ImpactFigureRequest { Label = "Orders", Value = "40 per week" }],
+        }, TestJson.Options)).Content.ReadFromJsonAsync<ProjectDto>(TestJson.Options);
+
+        Assert.Equal((ProjectRole.Lead, 4, ProjectAudience.Customers), (set!.Role, set.TeamSize, set.Audience));
+        Assert.Equal([("Revenue", "1.89 MSEK"), ("Orders", "40 per week")], set.Impact.Select(i => (i.Label, i.Value)));
+
+        var cleared = await (await api.PatchAsJsonAsync($"/projects/{project.Id}", new UpdateProjectRequest { TeamSize = 0, Impact = [] }, TestJson.Options)).Content.ReadFromJsonAsync<ProjectDto>(TestJson.Options);
+
+        Assert.Null(cleared!.TeamSize);
+        Assert.Empty(cleared.Impact);
+        Assert.Equal((ProjectRole.Lead, ProjectAudience.Customers), (cleared.Role, cleared.Audience));
+    }
+
+    [Fact]
+    public async Task Impact_figures_need_a_label_and_a_value_and_team_size_cannot_be_negative()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var project = await CreateProjectAsync(api);
+        var url = $"/projects/{project.Id}";
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await api.PatchAsJsonAsync(url, new UpdateProjectRequest { Impact = [new ImpactFigureRequest { Label = " ", Value = "5" }] }, TestJson.Options)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await api.PatchAsJsonAsync(url, new UpdateProjectRequest { Impact = [new ImpactFigureRequest { Label = "Users", Value = "" }] }, TestJson.Options)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await api.PatchAsJsonAsync(url, new UpdateProjectRequest { TeamSize = -1 }, TestJson.Options)).StatusCode);
+    }
 }

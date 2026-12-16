@@ -124,8 +124,11 @@ public sealed class CareerTools
         (await projects.CreateAsync((await user.GetAsync()).Id, request)).Require();
 
     [McpServerTool(Name = "update_project", UseStructuredContent = true)]
-    [Description("Change a project's title, kind, start date, short description, URL, Markdown narrative or " +
-        "estimated hours. Only the fields given change; an empty narrative clears it and 0 hours clears the hours. Use this to write or revise the long-form case " +
+    [Description("Change a project's title, kind, start date, short description, URL, Markdown narrative, " +
+        "estimated hours, plus the caller's role (Solo, Lead or Contributor), team size (people including the caller; " +
+        "0 clears it), audience (Internal, Customers, Public or Personal) and impact figures (label and value pairs " +
+        "such as Revenue / 1.89 MSEK that replace the current list; an empty list clears them). Only the fields " +
+        "given change; an empty narrative clears it and 0 hours clears the hours. Use this to write or revise the long-form case " +
         "study after the project exists. Lifecycle moves (ship, shelve, archive) and engagement or skill links are " +
         "not edited here.")]
     public static async Task<ProjectDto> UpdateProject(

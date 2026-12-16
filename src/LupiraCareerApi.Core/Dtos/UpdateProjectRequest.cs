@@ -22,4 +22,16 @@ public sealed class UpdateProjectRequest
 
     /// <summary>Estimated hours spent on the project; 0 clears it.</summary>
     public int? Hours { get; set; }
+
+    /// <summary>What the caller did on the project.</summary>
+    public ProjectRole? Role { get; set; }
+
+    /// <summary>People who worked on it, the caller included; 0 clears it.</summary>
+    public int? TeamSize { get; set; }
+
+    /// <summary>Who the project was for.</summary>
+    public ProjectAudience? Audience { get; set; }
+
+    /// <summary>Measured results, replacing the current list; an empty list clears it.</summary>
+    public IReadOnlyList<ImpactFigureRequest>? Impact { get; set; }
 }

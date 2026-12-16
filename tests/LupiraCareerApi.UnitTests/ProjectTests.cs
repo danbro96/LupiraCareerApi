@@ -200,4 +200,24 @@ public class ProjectTests
 
         Assert.Equal([first], p.Milestones.Select(m => m.Id));
     }
+
+    [Fact]
+    public void Role_team_audience_and_impact_are_set_and_cleared()
+    {
+        var (p, id) = Started();
+        p.Apply(new ProjectRoleSet(id, ProjectRole.Lead));
+        p.Apply(new ProjectTeamSizeSet(id, 4));
+        p.Apply(new ProjectAudienceSet(id, ProjectAudience.Customers));
+        p.Apply(new ProjectImpactSet(id, [new ImpactFigure { Label = "Revenue", Value = "1.89 MSEK" }]));
+
+        Assert.Equal((ProjectRole.Lead, 4, ProjectAudience.Customers), (p.Role, p.TeamSize, p.Audience));
+        var figure = Assert.Single(p.Impact);
+        Assert.Equal(("Revenue", "1.89 MSEK"), (figure.Label, figure.Value));
+
+        p.Apply(new ProjectTeamSizeSet(id, null));
+        p.Apply(new ProjectImpactSet(id, []));
+
+        Assert.Null(p.TeamSize);
+        Assert.Empty(p.Impact);
+    }
 }

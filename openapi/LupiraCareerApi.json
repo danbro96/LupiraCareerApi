@@ -7740,6 +7740,23 @@
           "Abandoned"
         ]
       },
+      "ImpactFigureRequest": {
+        "required": [
+          "label",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "What was measured, e.g. \"Revenue\"."
+          },
+          "value": {
+            "type": "string",
+            "description": "The figure as it should read, e.g. \"1.89 MSEK\"."
+          }
+        }
+      },
       "Intensity": {
         "enum": [
           "Touched",
@@ -8156,6 +8173,15 @@
           }
         }
       },
+      "ProjectAudience": {
+        "enum": [
+          "Internal",
+          "Customers",
+          "Public",
+          "Personal",
+          null
+        ]
+      },
       "ProjectDto": {
         "required": [
           "id",
@@ -8173,6 +8199,10 @@
           "isPublished",
           "prominence",
           "hours",
+          "role",
+          "teamSize",
+          "audience",
+          "impact",
           "skills",
           "milestones"
         ],
@@ -8252,6 +8282,39 @@
             ],
             "format": "int32"
           },
+          "role": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProjectRole"
+              }
+            ]
+          },
+          "teamSize": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "audience": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProjectAudience"
+              }
+            ]
+          },
+          "impact": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectImpactDto"
+            }
+          },
           "skills": {
             "type": "array",
             "items": {
@@ -8263,6 +8326,21 @@
             "items": {
               "$ref": "#/components/schemas/ProjectMilestoneDto"
             }
+          }
+        }
+      },
+      "ProjectImpactDto": {
+        "required": [
+          "label",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
           }
         }
       },
@@ -8356,6 +8434,14 @@
             "format": "uuid"
           }
         }
+      },
+      "ProjectRole": {
+        "enum": [
+          "Solo",
+          "Lead",
+          "Contributor",
+          null
+        ]
       },
       "ProjectSkillLinkDto": {
         "required": [
@@ -9308,6 +9394,46 @@
             ],
             "description": "Estimated hours spent on the project; 0 clears it.",
             "format": "int32"
+          },
+          "role": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What the caller did on the project.",
+                "$ref": "#/components/schemas/ProjectRole"
+              }
+            ]
+          },
+          "teamSize": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "People who worked on it, the caller included; 0 clears it.",
+            "format": "int32"
+          },
+          "audience": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Who the project was for.",
+                "$ref": "#/components/schemas/ProjectAudience"
+              }
+            ]
+          },
+          "impact": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ImpactFigureRequest"
+            },
+            "description": "Measured results, replacing the current list; an empty list clears it."
           }
         }
       },
