@@ -19,4 +19,7 @@ public sealed class UpdateProjectRequest
 
     /// <summary>Markdown; empty clears it.</summary>
     public string? Narrative { get; set; }
+
+    /// <summary>Estimated hours spent on the project; 0 clears it.</summary>
+    public int? Hours { get; set; }
 }

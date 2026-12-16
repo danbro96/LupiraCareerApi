@@ -1,6 +1,7 @@
 using LupiraCareerApi.Core.Domain.Engagements;
 using LupiraCareerApi.Core.Domain.Engagements.Events;
 using LupiraCareerApi.Core.Domain.Shared;
+using LupiraCareerApi.Core.Domain.Skills;
 using Xunit;
 
 namespace LupiraCareerApi.UnitTests;
@@ -74,11 +75,24 @@ public class EngagementTests
     {
         var (e, id, _, _) = Started();
         var skill = Guid.NewGuid();
-        e.Apply(new EngagementSkillAttached(id, skill, null));
-        e.Apply(new EngagementSkillAttached(id, skill, null));
-        Assert.Single(e.SkillIds);
+        e.Apply(new EngagementSkillAttached(id, skill, null, Intensity.Regular));
+        e.Apply(new EngagementSkillAttached(id, skill, null, Intensity.Core));
+        var link = Assert.Single(e.Skills);
+        Assert.Equal(Intensity.Regular, link.Intensity);
         e.Apply(new EngagementSkillDetached(id, skill));
-        Assert.Empty(e.SkillIds);
+        Assert.Empty(e.Skills);
+    }
+
+    [Fact]
+    public void Skill_link_revision_changes_intensity()
+    {
+        var (e, id, _, _) = Started();
+        var skill = Guid.NewGuid();
+        e.Apply(new EngagementSkillAttached(id, skill, new DateOnly(2020, 2, 1), Intensity.Touched));
+        e.Apply(new EngagementSkillLinkRevised(id, skill, Intensity.Core));
+        var link = Assert.Single(e.Skills);
+        Assert.Equal(Intensity.Core, link.Intensity);
+        Assert.Equal(new DateOnly(2020, 2, 1), link.AttachedOn);
     }
 
     [Fact]

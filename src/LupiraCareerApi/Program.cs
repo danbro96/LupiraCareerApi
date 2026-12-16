@@ -8,6 +8,7 @@ using Lupira.Hosting.Problems;
 using Lupira.Identity.Marten.AspNetCore;
 using Lupira.Mcp;
 using Lupira.Postgres.Health;
+using LupiraCareerApi.Core.Data;
 using LupiraCareerApi.Core.Storage;
 using LupiraCareerApi.Endpoints;
 using LupiraCareerApi.Handlers;
@@ -91,6 +92,13 @@ if (args.Contains("--apply-schema"))
     var store = app.Services.GetRequiredService<IDocumentStore>();
     await store.Storage.ApplyAllConfiguredChangesToDatabaseAsync();
     Console.WriteLine("Schema applied.");
+    return;
+}
+
+if (args.Contains("--rebuild-projections"))
+{
+    await ProjectionRebuild.RunAsync(app.Services.GetRequiredService<IDocumentStore>());
+    Console.WriteLine("Projections rebuilt.");
     return;
 }
 

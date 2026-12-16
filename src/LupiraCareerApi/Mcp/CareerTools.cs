@@ -6,6 +6,7 @@ using LupiraCareerApi.Core.Application;
 using LupiraCareerApi.Core.Domain.Artifacts;
 using LupiraCareerApi.Core.Domain.Media;
 using LupiraCareerApi.Core.Domain.Shared;
+using LupiraCareerApi.Core.Domain.Skills;
 using LupiraCareerApi.Core.Dtos;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
@@ -70,17 +71,20 @@ public sealed class CareerTools
         (await engagements.UpdateTitleAsync((await user.GetAsync()).Id, engagementId, titleId, request)).Require();
 
     [McpServerTool(Name = "attach_engagement_skill", UseStructuredContent = true)]
-    [Description("Link a skill to an engagement as one it exercised, optionally from a date. This is a link for " +
-        "the résumé, not an occasion of use: record_skill_application logs use and moves maturity.")]
+    [Description("Link a skill to an engagement as one it exercised, or revise an existing link. Intensity says " +
+        "how central the skill was there (Touched, Regular or Core). A link does not change the skill's maturity: " +
+        "learn_skill and deepen_skill do that.")]
     public static async Task<EngagementDto> AttachEngagementSkill(
         EngagementService engagements, CurrentUser user,
         [Description("The engagement id.")] Guid engagementId,
         [Description("The skill id.")] Guid skillId,
+        [Description("How central the skill was to the engagement.")] Intensity intensity,
         [Description("When the skill first came into play there.")] DateOnly? on = null) =>
-        (await engagements.AttachSkillAsync((await user.GetAsync()).Id, engagementId, skillId, on)).Require();
+        (await engagements.AttachSkillAsync((await user.GetAsync()).Id, engagementId, skillId,
+            new EngagementSkillLinkRequest { Intensity = intensity, On = on })).Require();
 
     [McpServerTool(Name = "detach_engagement_skill", UseStructuredContent = true)]
-    [Description("Remove a skill link from an engagement. The skill's recorded applications are kept.")]
+    [Description("Remove a skill link from an engagement.")]
     public static async Task<EngagementDto> DetachEngagementSkill(
         EngagementService engagements, CurrentUser user,
         [Description("The engagement id.")] Guid engagementId,
@@ -120,8 +124,8 @@ public sealed class CareerTools
         (await projects.CreateAsync((await user.GetAsync()).Id, request)).Require();
 
     [McpServerTool(Name = "update_project", UseStructuredContent = true)]
-    [Description("Change a project's title, kind, start date, short description, URL or Markdown narrative. Only " +
-        "the fields given change; an empty narrative clears it. Use this to write or revise the long-form case " +
+    [Description("Change a project's title, kind, start date, short description, URL, Markdown narrative or " +
+        "estimated hours. Only the fields given change; an empty narrative clears it and 0 hours clears the hours. Use this to write or revise the long-form case " +
         "study after the project exists. Lifecycle moves (ship, shelve, archive) and engagement or skill links are " +
         "not edited here.")]
     public static async Task<ProjectDto> UpdateProject(
@@ -179,17 +183,22 @@ public sealed class CareerTools
     }
 
     [McpServerTool(Name = "attach_project_skill", UseStructuredContent = true)]
-    [Description("Link a skill to a project as one it exercised, optionally from a date. This is a link for the " +
-        "project page, not an occasion of use: record_skill_application logs use and moves maturity.")]
+    [Description("Link a skill to a project as one it exercised, or revise an existing link: the link is replaced " +
+        "by what is given. Intensity says how central the skill was to the project (Touched, Regular or Core); " +
+        "hours is an optional estimate of the time spent with the skill there and can't exceed the project's own " +
+        "hours. A link does not change the skill's maturity: learn_skill and deepen_skill do that.")]
     public static async Task<ProjectDto> AttachProjectSkill(
         ProjectService projects, CurrentUser user,
         [Description("The project id.")] Guid projectId,
         [Description("The skill id.")] Guid skillId,
+        [Description("How central the skill was to the project.")] Intensity intensity,
+        [Description("Estimated hours spent with the skill on the project; omit when unknown.")] int? hours = null,
         [Description("When the skill first came into play there.")] DateOnly? on = null) =>
-        (await projects.AttachSkillAsync((await user.GetAsync()).Id, projectId, skillId, on)).Require();
+        (await projects.AttachSkillAsync((await user.GetAsync()).Id, projectId, skillId,
+            new ProjectSkillLinkRequest { Intensity = intensity, Hours = hours, On = on })).Require();
 
     [McpServerTool(Name = "detach_project_skill", UseStructuredContent = true)]
-    [Description("Remove a skill link from a project. The skill's recorded applications are kept.")]
+    [Description("Remove a skill link from a project.")]
     public static async Task<ProjectDto> DetachProjectSkill(
         ProjectService projects, CurrentUser user,
         [Description("The project id.")] Guid projectId,
@@ -213,21 +222,10 @@ public sealed class CareerTools
         "resolve to this one entry, and set a parent skill to nest a specific under a general one (a framework " +
         "under its language, say). Check list_skills first — a skill the caller already has, possibly under an " +
         "alias, should not be created twice. This only registers the skill: learn_skill and deepen_skill set its " +
-        "maturity, record_skill_application logs using it. New skills are private until set_published.")]
+        "maturity; attach_project_skill and attach_engagement_skill record where it was used. New skills are " +
+        "private until set_published.")]
     public static async Task<SkillDto> CreateSkill(SkillService skills, CurrentUser user, RegisterSkillRequest request) =>
         (await skills.RegisterAsync((await user.GetAsync()).Id, request)).Require();
-
-    [McpServerTool(Name = "record_skill_application", UseStructuredContent = true)]
-    [Description("Log one occasion of the caller actually using a skill, on a date and at an intensity, in some " +
-        "context (an engagement or project). This appends a SkillApplied edge to the skill's history rather than " +
-        "overwriting anything, so call it once per occasion — repeated use is what builds the evidence trail and " +
-        "moves the skill's maturity. Optional evidence and location ride along on the edge. Registering a skill " +
-        "(create_skill) does not imply having applied it.")]
-    public static async Task<SkillDto> RecordSkillApplication(
-        SkillService skills, CurrentUser user,
-        [Description("The skill id.")] Guid skillId,
-        ApplySkillRequest request) =>
-        (await skills.ApplyAsync((await user.GetAsync()).Id, skillId, request)).Require();
 
     [McpServerTool(Name = "learn_skill", UseStructuredContent = true)]
     [Description("Record when the caller first learned a skill and at what maturity, in some context (an " +

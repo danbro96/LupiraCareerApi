@@ -26,9 +26,6 @@ public sealed partial class SkillTimelineProjection : SingleStreamProjection<Ski
         else t.Entries[i] = entry;
     }
 
-    public void Apply(SkillApplied e, SkillTimeline t) =>
-        t.Entries.Add(CreateEntry("Applied", e.OccurredOn, e.Context, intensity: e.Intensity));
-
     public void Apply(SkillDeepened e, SkillTimeline t) =>
         t.Entries.Add(CreateEntry("Deepened", e.OccurredOn, e.Context, maturity: e.ToMaturity, note: e.Note));
 
@@ -62,7 +59,6 @@ public sealed partial class SkillTimelineProjection : SingleStreamProjection<Ski
         string kind,
         DateOnly occurredOn,
         SkillEdgeContext context,
-        Intensity? intensity = null,
         Maturity? maturity = null,
         string? note = null) => new()
         {
@@ -71,7 +67,6 @@ public sealed partial class SkillTimelineProjection : SingleStreamProjection<Ski
             ContextKind = context.Kind,
             ContextId = ContextIdFrom(context),
             ContextLabel = context.ExternalLabel,
-            Intensity = intensity,
             Maturity = maturity,
             Note = note,
         };

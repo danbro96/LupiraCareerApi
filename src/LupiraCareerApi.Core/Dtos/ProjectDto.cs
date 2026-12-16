@@ -13,19 +13,19 @@ public sealed class ProjectDto
 
     public required string Slug { get; set; }
 
-    public string? Description { get; set; }
+    public required string? Description { get; set; }
 
-    public string? Narrative { get; set; }
+    public required string? Narrative { get; set; }
 
-    public string? Url { get; set; }
+    public required string? Url { get; set; }
 
-    public Guid? EngagementId { get; set; }
+    public required Guid? EngagementId { get; set; }
 
-    public DateOnly? Start { get; set; }
+    public required DateOnly? Start { get; set; }
 
-    public DateOnly? End { get; set; }
+    public required DateOnly? End { get; set; }
 
-    public string? Outcome { get; set; }
+    public required string? Outcome { get; set; }
 
     public required ProjectStatus Status { get; set; }
 
@@ -33,5 +33,7 @@ public sealed class ProjectDto
 
     public required Prominence Prominence { get; set; }
 
-    public required IReadOnlyList<Guid> SkillIds { get; set; }
+    public required int? Hours { get; set; }
+
+    public required IReadOnlyList<ProjectSkillLinkDto> Skills { get; set; }
 }

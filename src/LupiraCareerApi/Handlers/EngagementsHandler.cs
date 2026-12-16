@@ -26,8 +26,8 @@ public sealed class EngagementsHandler(CurrentUser user, EngagementService engag
     public async Task<Results<Ok<EngagementDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> UpdateTitleAsync(Guid id, Guid titleId, UpdateTitleRequest body, CancellationToken ct) =>
         OpResultMap.OkNotFoundProblem(await engagements.UpdateTitleAsync((await user.GetAsync(ct)).Id, id, titleId, body, ct));
 
-    public async Task<Results<Ok<EngagementDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> AttachSkillAsync(Guid id, Guid skillId, DateOnly? on, CancellationToken ct) =>
-        OpResultMap.OkNotFoundProblem(await engagements.AttachSkillAsync((await user.GetAsync(ct)).Id, id, skillId, on, ct));
+    public async Task<Results<Ok<EngagementDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> AttachSkillAsync(Guid id, Guid skillId, EngagementSkillLinkRequest body, CancellationToken ct) =>
+        OpResultMap.OkNotFoundProblem(await engagements.AttachSkillAsync((await user.GetAsync(ct)).Id, id, skillId, body, ct));
 
     public async Task<Results<Ok<EngagementDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> DetachSkillAsync(Guid id, Guid skillId, CancellationToken ct) =>
         OpResultMap.OkNotFoundProblem(await engagements.DetachSkillAsync((await user.GetAsync(ct)).Id, id, skillId, ct));

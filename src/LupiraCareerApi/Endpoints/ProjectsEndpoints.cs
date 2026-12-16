@@ -39,7 +39,7 @@ public static class ProjectsEndpoints
         g.MapDelete("{id:guid}/engagement", (ProjectsHandler h, Guid id, CancellationToken ct) => h.DetachEngagementAsync(id, ct))
             .WithName("DetachProjectEngagement");
 
-        g.MapPut("{id:guid}/skills/{skillId:guid}", (ProjectsHandler h, Guid id, Guid skillId, DateOnly? on, CancellationToken ct) => h.AttachSkillAsync(id, skillId, on, ct))
+        g.MapPut("{id:guid}/skills/{skillId:guid}", (ProjectsHandler h, Guid id, Guid skillId, ProjectSkillLinkRequest body, CancellationToken ct) => h.AttachSkillAsync(id, skillId, body, ct))
             .WithName("AttachProjectSkill");
         g.MapDelete("{id:guid}/skills/{skillId:guid}", (ProjectsHandler h, Guid id, Guid skillId, CancellationToken ct) => h.DetachSkillAsync(id, skillId, ct))
             .WithName("DetachProjectSkill");

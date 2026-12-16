@@ -12,6 +12,8 @@ namespace LupiraCareerApi.Core.Application;
 /// <summary>Creates and curates the caller's projects, optionally filed under an engagement. Owner-scoped.</summary>
 public sealed class ProjectService(IDocumentSession session)
 {
+    private const string LinkHoursProblem = "Hours must be positive and no more than the project's hours.";
+
     public async Task<OpResult<List<ProjectDto>>> ListAsync(Guid ownerId, Guid? engagementId = null, CancellationToken ct = default)
     {
         var q = session.Query<Project>().Where(p => p.OwnerPrincipalId == ownerId);
@@ -51,6 +53,8 @@ public sealed class ProjectService(IDocumentSession session)
         if (p is null) return OpResult<ProjectDto>.NotFound();
         var newSlug = r.Slug is not null && r.Slug != p.Slug ? r.Slug : null;
         if (newSlug is not null && await CheckSlugAsync(ownerId, id, newSlug, ct) is { } slugProblem) return slugProblem;
+        if (r.Hours is int hours && (hours < 0 || p.Skills.Any(l => l.Hours > hours && hours > 0)))
+            return OpResult<ProjectDto>.Invalid("Hours must be positive and cover every skill link's hours.");
         if (r.Title is not null) session.Events.Append(id, new ProjectRenamed(id, r.Title.Trim()));
         if (newSlug is not null) session.Events.Append(id, new ProjectSlugSet(id, newSlug));
         if (r.Kind is ProjectKind kind) session.Events.Append(id, new ProjectReclassified(id, kind));
@@ -59,6 +63,7 @@ public sealed class ProjectService(IDocumentSession session)
         if (r.Url is not null) session.Events.Append(id, new ProjectUrlSet(id, r.Url));
         if (r.Narrative is not null)
             session.Events.Append(id, new ProjectNarrated(id, string.IsNullOrWhiteSpace(r.Narrative) ? null : r.Narrative));
+        if (r.Hours is int projectHours) session.Events.Append(id, new ProjectHoursSet(id, projectHours > 0 ? projectHours : null));
         await session.SaveChangesAsync(ct);
         return await GetAsync(ownerId, id, ct);
     }
@@ -75,11 +80,16 @@ public sealed class ProjectService(IDocumentSession session)
     public Task<OpResult<ProjectDto>> ReopenAsync(Guid ownerId, Guid id, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, new ProjectReopened(id), ct);
 
-    public async Task<OpResult<ProjectDto>> AttachSkillAsync(Guid ownerId, Guid id, Guid skillId, DateOnly? on, CancellationToken ct = default)
+    public async Task<OpResult<ProjectDto>> AttachSkillAsync(Guid ownerId, Guid id, Guid skillId, ProjectSkillLinkRequest r, CancellationToken ct = default)
     {
-        if (await LoadOwnedAsync(ownerId, id, ct) is null) return OpResult<ProjectDto>.NotFound();
+        var p = await LoadOwnedAsync(ownerId, id, ct);
+        if (p is null) return OpResult<ProjectDto>.NotFound();
         if (!await session.OwnsSkillAsync(ownerId, skillId, ct)) return OpResult<ProjectDto>.Invalid(Ownership.NotYourSkill);
-        return await AppendAsync(ownerId, id, new ProjectSkillAttached(id, skillId, on), ct);
+        if (r.Hours is int hours && (hours <= 0 || hours > p.Hours)) return OpResult<ProjectDto>.Invalid(LinkHoursProblem);
+        object e = p.Skills.Any(l => l.SkillId == skillId)
+            ? new ProjectSkillLinkRevised(id, skillId, r.Intensity, r.Hours)
+            : new ProjectSkillAttached(id, skillId, r.On, r.Intensity, r.Hours);
+        return await AppendAsync(ownerId, id, e, ct);
     }
 
     public Task<OpResult<ProjectDto>> DetachSkillAsync(Guid ownerId, Guid id, Guid skillId, CancellationToken ct = default) =>

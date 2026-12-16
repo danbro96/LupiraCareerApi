@@ -13,7 +13,7 @@ public sealed class SkillDto
 
     public required IReadOnlyList<string> Aliases { get; set; }
 
-    public Guid? ParentSkillId { get; set; }
+    public required Guid? ParentSkillId { get; set; }
 
     public required bool Retired { get; set; }
 
@@ -21,7 +21,7 @@ public sealed class SkillDto
 
     public required Prominence Prominence { get; set; }
 
-    public DateOnly? FirstLearnedOn { get; set; }
+    public required DateOnly? FirstLearnedOn { get; set; }
 
     public required Maturity CurrentMaturity { get; set; }
 }

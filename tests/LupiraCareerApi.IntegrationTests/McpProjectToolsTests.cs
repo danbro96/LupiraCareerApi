@@ -3,6 +3,7 @@ using Lupira.Testing.Postgres;
 using LupiraCareerApi.Core.Domain.Projects;
 using LupiraCareerApi.Core.Dtos;
 using ModelContextProtocol.Client;
+using LupiraCareerApi.Core.Domain.Skills;
 using Xunit;
 
 namespace LupiraCareerApi.IntegrationTests;
@@ -135,16 +136,19 @@ public class McpProjectToolsTests(CareerApiTestFactory f) : IntegrationTest(f)
         {
             ["projectId"] = project.Id,
             ["skillId"] = skill.Id,
+            ["intensity"] = "Core",
+            ["hours"] = 40,
             ["on"] = "2021-06-01",
         });
-        Assert.Contains(skill.Id, attached.SkillIds);
+        var link = Assert.Single(attached.Skills);
+        Assert.Equal((skill.Id, Intensity.Core, 40), (link.SkillId, link.Intensity, link.Hours));
 
         var detached = await CallAsync(api, project.Id, "detach_project_skill", new()
         {
             ["projectId"] = project.Id,
             ["skillId"] = skill.Id,
         });
-        Assert.DoesNotContain(skill.Id, detached.SkillIds);
+        Assert.Empty(detached.Skills);
     }
 
     private async Task<ProjectDto> CallAsync(HttpClient api, Guid projectId, string tool, Dictionary<string, object?> args)

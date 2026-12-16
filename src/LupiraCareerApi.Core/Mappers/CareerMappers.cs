@@ -28,7 +28,7 @@ public static class CareerMappers
         Prominence = e.Prominence,
         CurrentTitle = e.CurrentTitle,
         Titles = [.. e.Titles.Select(t => new TitleEpochDto { TitleId = t.TitleId, Text = t.Text, From = t.From, To = t.To })],
-        SkillIds = [.. e.SkillIds],
+        Skills = [.. e.Skills.Select(l => new EngagementSkillLinkDto { SkillId = l.SkillId, Intensity = l.Intensity })],
     };
 
     public static ProjectDto ToDto(this Project p) => new()
@@ -47,7 +47,8 @@ public static class CareerMappers
         Status = p.Status,
         IsPublished = p.IsPublished,
         Prominence = p.Prominence,
-        SkillIds = [.. p.SkillIds],
+        Hours = p.Hours,
+        Skills = [.. p.Skills.Select(l => new ProjectSkillLinkDto { SkillId = l.SkillId, Intensity = l.Intensity, Hours = l.Hours })],
     };
 
     public static SkillDto ToDto(this Skill s) => new()
@@ -181,7 +182,6 @@ public static class CareerMappers
         ContextKind = e.ContextKind,
         ContextId = e.ContextId,
         ContextLabel = e.ContextLabel,
-        Intensity = e.Intensity,
         Maturity = e.Maturity,
         OtherSkillId = e.OtherSkillId,
         Note = e.Note,

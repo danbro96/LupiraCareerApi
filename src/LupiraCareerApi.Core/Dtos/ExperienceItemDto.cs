@@ -14,13 +14,13 @@ public sealed class ExperienceItemDto
 
     public required DateOnly OccurredOn { get; set; }
 
-    public DateOnly? EndDate { get; set; }
+    public required DateOnly? EndDate { get; set; }
 
-    public Guid? OrganizationId { get; set; }
+    public required Guid? OrganizationId { get; set; }
 
-    public string? OrganizationName { get; set; }
+    public required string? OrganizationName { get; set; }
 
-    public Location? Location { get; set; }
+    public required Location? Location { get; set; }
 
     public required IReadOnlyList<Guid> SkillIds { get; set; }
 }

@@ -1,6 +1,7 @@
 using LupiraCareerApi.Core.Domain.Projects;
 using LupiraCareerApi.Core.Domain.Projects.Events;
 using LupiraCareerApi.Core.Domain.Shared;
+using LupiraCareerApi.Core.Domain.Skills;
 using Xunit;
 
 namespace LupiraCareerApi.UnitTests;
@@ -130,4 +131,50 @@ public class ProjectTests
     [InlineData("", false)]
     public void Slug_validity(string slug, bool valid) =>
         Assert.Equal(valid, ProjectSlug.IsValid(slug));
+
+    [Fact]
+    public void Skill_attach_carries_intensity_and_hours_and_is_idempotent()
+    {
+        var (p, id) = Started();
+        var skill = Guid.NewGuid();
+        p.Apply(new ProjectSkillAttached(id, skill, new DateOnly(2021, 4, 1), Intensity.Core, 120));
+        p.Apply(new ProjectSkillAttached(id, skill, null, Intensity.Touched, null));
+        var link = Assert.Single(p.Skills);
+        Assert.Equal(skill, link.SkillId);
+        Assert.Equal(Intensity.Core, link.Intensity);
+        Assert.Equal(120, link.Hours);
+        Assert.Equal(new DateOnly(2021, 4, 1), link.AttachedOn);
+    }
+
+    [Fact]
+    public void Skill_link_revision_replaces_intensity_and_hours()
+    {
+        var (p, id) = Started();
+        var skill = Guid.NewGuid();
+        p.Apply(new ProjectSkillAttached(id, skill, null, Intensity.Touched, null));
+        p.Apply(new ProjectSkillLinkRevised(id, skill, Intensity.Regular, 40));
+        var link = Assert.Single(p.Skills);
+        Assert.Equal(Intensity.Regular, link.Intensity);
+        Assert.Equal(40, link.Hours);
+    }
+
+    [Fact]
+    public void Skill_detach_removes_the_link()
+    {
+        var (p, id) = Started();
+        var skill = Guid.NewGuid();
+        p.Apply(new ProjectSkillAttached(id, skill, null, Intensity.Regular, null));
+        p.Apply(new ProjectSkillDetached(id, skill));
+        Assert.Empty(p.Skills);
+    }
+
+    [Fact]
+    public void Hours_set_and_cleared()
+    {
+        var (p, id) = Started();
+        p.Apply(new ProjectHoursSet(id, 300));
+        Assert.Equal(300, p.Hours);
+        p.Apply(new ProjectHoursSet(id, null));
+        Assert.Null(p.Hours);
+    }
 }

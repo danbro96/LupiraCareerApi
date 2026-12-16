@@ -38,9 +38,6 @@ public sealed class SkillsHandler(CurrentUser user, SkillService skills)
     public async Task<Results<Ok<SkillDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> ReviseLearningAsync(Guid id, LearnSkillRequest body, CancellationToken ct) =>
         OpResultMap.OkNotFoundProblem(await skills.ReviseLearningAsync((await user.GetAsync(ct)).Id, id, body, ct));
 
-    public async Task<Results<Ok<SkillDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> ApplyAsync(Guid id, ApplySkillRequest body, CancellationToken ct) =>
-        OpResultMap.OkNotFoundProblem(await skills.ApplyAsync((await user.GetAsync(ct)).Id, id, body, ct));
-
     public async Task<Results<Ok<SkillDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> DeepenAsync(Guid id, DeepenSkillRequest body, CancellationToken ct) =>
         OpResultMap.OkNotFoundProblem(await skills.DeepenAsync((await user.GetAsync(ct)).Id, id, body, ct));
 

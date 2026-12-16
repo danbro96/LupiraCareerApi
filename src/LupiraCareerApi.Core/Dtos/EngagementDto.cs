@@ -11,23 +11,23 @@ public sealed class EngagementDto
 
     public required Guid OrganizationId { get; set; }
 
-    public string? OrganizationName { get; set; }
+    public required string? OrganizationName { get; set; }
 
     public required DateOnly Start { get; set; }
 
-    public DateOnly? End { get; set; }
+    public required DateOnly? End { get; set; }
 
-    public Location? Location { get; set; }
+    public required Location? Location { get; set; }
 
-    public string? Summary { get; set; }
+    public required string? Summary { get; set; }
 
     public required bool IsPublished { get; set; }
 
     public required Prominence Prominence { get; set; }
 
-    public string? CurrentTitle { get; set; }
+    public required string? CurrentTitle { get; set; }
 
     public required IReadOnlyList<TitleEpochDto> Titles { get; set; }
 
-    public required IReadOnlyList<Guid> SkillIds { get; set; }
+    public required IReadOnlyList<EngagementSkillLinkDto> Skills { get; set; }
 }

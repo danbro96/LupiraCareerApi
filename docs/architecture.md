@@ -213,7 +213,8 @@ The schema is **Marten-managed but applied deliberately**: `AutoCreateSchemaObje
 Development (Development auto-creates so `dotnet run` and the integration tests self-provision), and
 prod DDL is a one-shot `--apply-schema` run (`ApplyAllConfiguredChangesToDatabaseAsync()` then exit).
 Most evolution is additive: a new event type doesn't alter the schema and a new projection just adds a
-table.
+table. `--rebuild-projections` is the matching one-shot for a changed aggregate or read-model shape: it
+recomputes every event-derived document from the stored events, then exits.
 
 ## Media storage
 

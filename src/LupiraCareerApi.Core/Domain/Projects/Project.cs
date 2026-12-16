@@ -40,7 +40,9 @@ public class Project
 
     public Prominence Prominence { get; set; }
 
-    public List<Guid> SkillIds { get; set; } = new();
+    public int? Hours { get; set; }
+
+    public List<ProjectSkillLink> Skills { get; set; } = new();
 
     public void Apply(ProjectStarted e)
     {
@@ -97,11 +99,21 @@ public class Project
 
     public void Apply(ProjectSkillAttached e)
     {
-        if (!SkillIds.Contains(e.SkillId))
-            SkillIds.Add(e.SkillId);
+        if (Skills.All(l => l.SkillId != e.SkillId))
+            Skills.Add(new ProjectSkillLink { SkillId = e.SkillId, Intensity = e.Intensity, Hours = e.Hours, AttachedOn = e.AttachedOn });
     }
 
-    public void Apply(ProjectSkillDetached e) => SkillIds.Remove(e.SkillId);
+    public void Apply(ProjectSkillLinkRevised e)
+    {
+        var link = Skills.FirstOrDefault(l => l.SkillId == e.SkillId);
+        if (link is null) return;
+        link.Intensity = e.Intensity;
+        link.Hours = e.Hours;
+    }
+
+    public void Apply(ProjectSkillDetached e) => Skills.RemoveAll(l => l.SkillId == e.SkillId);
+
+    public void Apply(ProjectHoursSet e) => Hours = e.Hours;
 
     public void Apply(ProjectPublished _) => IsPublished = true;
 

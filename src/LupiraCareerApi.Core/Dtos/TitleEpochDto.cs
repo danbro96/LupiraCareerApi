@@ -8,5 +8,5 @@ public sealed class TitleEpochDto
 
     public required DateOnly From { get; set; }
 
-    public DateOnly? To { get; set; }
+    public required DateOnly? To { get; set; }
 }

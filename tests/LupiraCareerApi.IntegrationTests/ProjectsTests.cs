@@ -5,6 +5,7 @@ using LupiraCareerApi.Core.Domain.Media;
 using LupiraCareerApi.Core.Domain.Projects;
 using LupiraCareerApi.Core.Domain.Shared;
 using LupiraCareerApi.Core.Dtos;
+using LupiraCareerApi.Core.Domain.Skills;
 using Xunit;
 
 namespace LupiraCareerApi.IntegrationTests;
@@ -112,10 +113,54 @@ public class ProjectsTests(CareerApiTestFactory f) : IntegrationTest(f)
         var project = await CreateProjectAsync(api);
         var skill = await RegisterSkillAsync(api);
 
-        var attached = await (await api.PutAsync($"/projects/{project.Id}/skills/{skill.Id}", null)).Content.ReadFromJsonAsync<ProjectDto>(TestJson.Options);
-        Assert.Contains(skill.Id, attached!.SkillIds);
+        var attached = await (await api.PutAsJsonAsync($"/projects/{project.Id}/skills/{skill.Id}", new ProjectSkillLinkRequest { Intensity = Intensity.Core, Hours = 80 }, TestJson.Options)).Content.ReadFromJsonAsync<ProjectDto>(TestJson.Options);
+        var link = Assert.Single(attached!.Skills);
+        Assert.Equal((skill.Id, Intensity.Core, 80), (link.SkillId, link.Intensity, link.Hours));
         var detached = await (await api.DeleteAsync($"/projects/{project.Id}/skills/{skill.Id}")).Content.ReadFromJsonAsync<ProjectDto>(TestJson.Options);
-        Assert.DoesNotContain(skill.Id, detached!.SkillIds);
+        Assert.Empty(detached!.Skills);
+    }
+
+    [Fact]
+    public async Task Attaching_a_linked_skill_again_revises_the_link()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var project = await CreateProjectAsync(api);
+        var skill = await RegisterSkillAsync(api);
+        (await api.PutAsJsonAsync($"/projects/{project.Id}/skills/{skill.Id}", new ProjectSkillLinkRequest { Intensity = Intensity.Touched, Hours = 5 }, TestJson.Options)).EnsureSuccessStatusCode();
+
+        var revised = await (await api.PutAsJsonAsync($"/projects/{project.Id}/skills/{skill.Id}", new ProjectSkillLinkRequest { Intensity = Intensity.Regular }, TestJson.Options)).Content.ReadFromJsonAsync<ProjectDto>(TestJson.Options);
+
+        var link = Assert.Single(revised!.Skills);
+        Assert.Equal((Intensity.Regular, (int?)null), (link.Intensity, link.Hours));
+    }
+
+    [Fact]
+    public async Task Link_hours_must_be_positive_and_within_the_project_hours()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var project = await CreateProjectAsync(api);
+        var skill = await RegisterSkillAsync(api);
+        (await api.PatchAsJsonAsync($"/projects/{project.Id}", new UpdateProjectRequest { Hours = 100 }, TestJson.Options)).EnsureSuccessStatusCode();
+
+        foreach (var hours in new[] { 0, -3, 101 })
+            Assert.Equal(HttpStatusCode.BadRequest, (await api.PutAsJsonAsync($"/projects/{project.Id}/skills/{skill.Id}", new ProjectSkillLinkRequest { Intensity = Intensity.Core, Hours = hours }, TestJson.Options)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await api.PutAsJsonAsync($"/projects/{project.Id}/skills/{skill.Id}", new ProjectSkillLinkRequest { Intensity = Intensity.Core, Hours = 100 }, TestJson.Options)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Project_hours_cannot_drop_below_a_link_and_zero_clears_them()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var project = await CreateProjectAsync(api);
+        var skill = await RegisterSkillAsync(api);
+        (await api.PatchAsJsonAsync($"/projects/{project.Id}", new UpdateProjectRequest { Hours = 100 }, TestJson.Options)).EnsureSuccessStatusCode();
+        (await api.PutAsJsonAsync($"/projects/{project.Id}/skills/{skill.Id}", new ProjectSkillLinkRequest { Intensity = Intensity.Core, Hours = 60 }, TestJson.Options)).EnsureSuccessStatusCode();
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await api.PatchAsJsonAsync($"/projects/{project.Id}", new UpdateProjectRequest { Hours = 59 }, TestJson.Options)).StatusCode);
+        Assert.Equal(100, (await api.GetFromJsonAsync<ProjectDto>($"/projects/{project.Id}", TestJson.Options))!.Hours);
+
+        var cleared = await (await api.PatchAsJsonAsync($"/projects/{project.Id}", new UpdateProjectRequest { Hours = 0 }, TestJson.Options)).Content.ReadFromJsonAsync<ProjectDto>(TestJson.Options);
+        Assert.Null(cleared!.Hours);
     }
 
     [Fact]
@@ -126,8 +171,8 @@ public class ProjectsTests(CareerApiTestFactory f) : IntegrationTest(f)
         var othersSkill = await RegisterSkillAsync(Factory.ApiClient("bob@strivo.se"));
 
         foreach (var skillId in new[] { Guid.NewGuid(), othersSkill.Id })
-            Assert.Equal(HttpStatusCode.BadRequest, (await api.PutAsync($"/projects/{project.Id}/skills/{skillId}", null)).StatusCode);
-        Assert.Empty((await api.GetFromJsonAsync<ProjectDto>($"/projects/{project.Id}", TestJson.Options))!.SkillIds);
+            Assert.Equal(HttpStatusCode.BadRequest, (await api.PutAsJsonAsync($"/projects/{project.Id}/skills/{skillId}", new ProjectSkillLinkRequest { Intensity = Intensity.Regular }, TestJson.Options)).StatusCode);
+        Assert.Empty((await api.GetFromJsonAsync<ProjectDto>($"/projects/{project.Id}", TestJson.Options))!.Skills);
     }
 
     [Fact]

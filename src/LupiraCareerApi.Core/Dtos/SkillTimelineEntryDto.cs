@@ -14,8 +14,6 @@ public sealed class SkillTimelineEntryDto
 
     public required string? ContextLabel { get; set; }
 
-    public required Intensity? Intensity { get; set; }
-
     public required Maturity? Maturity { get; set; }
 
     public required Guid? OtherSkillId { get; set; }

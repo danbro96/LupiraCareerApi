@@ -163,8 +163,8 @@ public class PublicVisibilityTests(CareerApiTestFactory f) : IntegrationTest(f)
         var artifact = await RegisterArtifactAsync(owner);
         foreach (var skill in new[] { shown, hidden })
         {
-            (await owner.PutAsync($"/engagements/{eng.Id}/skills/{skill.Id}", null)).EnsureSuccessStatusCode();
-            (await owner.PutAsync($"/projects/{project.Id}/skills/{skill.Id}", null)).EnsureSuccessStatusCode();
+            (await owner.PutAsJsonAsync($"/engagements/{eng.Id}/skills/{skill.Id}", new EngagementSkillLinkRequest { Intensity = Intensity.Regular }, TestJson.Options)).EnsureSuccessStatusCode();
+            (await owner.PutAsJsonAsync($"/projects/{project.Id}/skills/{skill.Id}", new ProjectSkillLinkRequest { Intensity = Intensity.Regular }, TestJson.Options)).EnsureSuccessStatusCode();
             (await owner.PutAsync($"/media/{media.Id}/skills/{skill.Id}", null)).EnsureSuccessStatusCode();
             (await owner.PutAsJsonAsync($"/artifacts/{artifact.Id}/skills/{skill.Id}", new ArtifactSkillRoleRequest { Role = ArtifactRole.Evidence }, TestJson.Options)).EnsureSuccessStatusCode();
         }
@@ -177,17 +177,17 @@ public class PublicVisibilityTests(CareerApiTestFactory f) : IntegrationTest(f)
         var portfolio = await caller.GetFromJsonAsync<PublicPortfolioDto>("/public/anna", TestJson.Options);
         Assert.Equal([shown.Id], portfolio!.Skills.Select(k => k.Id));
         Assert.Null(portfolio.Skills.Single().ParentSkillId);
-        Assert.Equal([shown.Id], portfolio.Engagements.Single().SkillIds);
-        Assert.Equal([shown.Id], portfolio.Projects.Single().SkillIds);
+        Assert.Equal([shown.Id], portfolio.Engagements.Single().Skills.Select(l => l.SkillId));
+        Assert.Equal([shown.Id], portfolio.Projects.Single().Skills.Select(l => l.SkillId));
         Assert.All(portfolio.Experience, x => Assert.Equal([shown.Id], x.SkillIds));
         Assert.Equal([shown.Id], portfolio.Media.Single().LinkedSkillIds);
         Assert.Equal([shown.Id], portfolio.Artifacts.Single().LinkedSkills.Select(l => l.SkillId));
 
-        Assert.Equal([shown.Id], (await caller.GetFromJsonAsync<List<EngagementDto>>("/public/anna/engagements", TestJson.Options))!.Single().SkillIds);
-        Assert.Equal([shown.Id], (await caller.GetFromJsonAsync<EngagementDto>($"/public/anna/engagements/{eng.Id}", TestJson.Options))!.SkillIds);
-        Assert.Equal([shown.Id], (await caller.GetFromJsonAsync<List<ProjectDto>>("/public/anna/projects", TestJson.Options))!.Single().SkillIds);
-        Assert.Equal([shown.Id], (await caller.GetFromJsonAsync<ProjectDto>($"/public/anna/projects/{project.Id}", TestJson.Options))!.SkillIds);
-        Assert.Equal([shown.Id], (await caller.GetFromJsonAsync<ProjectDto>($"/public/anna/projects/by-slug/{project.Slug}", TestJson.Options))!.SkillIds);
+        Assert.Equal([shown.Id], (await caller.GetFromJsonAsync<List<EngagementDto>>("/public/anna/engagements", TestJson.Options))!.Single().Skills.Select(l => l.SkillId));
+        Assert.Equal([shown.Id], (await caller.GetFromJsonAsync<EngagementDto>($"/public/anna/engagements/{eng.Id}", TestJson.Options))!.Skills.Select(l => l.SkillId));
+        Assert.Equal([shown.Id], (await caller.GetFromJsonAsync<List<ProjectDto>>("/public/anna/projects", TestJson.Options))!.Single().Skills.Select(l => l.SkillId));
+        Assert.Equal([shown.Id], (await caller.GetFromJsonAsync<ProjectDto>($"/public/anna/projects/{project.Id}", TestJson.Options))!.Skills.Select(l => l.SkillId));
+        Assert.Equal([shown.Id], (await caller.GetFromJsonAsync<ProjectDto>($"/public/anna/projects/by-slug/{project.Slug}", TestJson.Options))!.Skills.Select(l => l.SkillId));
         Assert.All((await caller.GetFromJsonAsync<List<ExperienceItemDto>>("/public/anna/experience", TestJson.Options))!, x => Assert.Equal([shown.Id], x.SkillIds));
         Assert.Null((await caller.GetFromJsonAsync<List<SkillDto>>("/public/anna/skills", TestJson.Options))!.Single().ParentSkillId);
         Assert.Null((await caller.GetFromJsonAsync<SkillDto>($"/public/anna/skills/{shown.Id}", TestJson.Options))!.ParentSkillId);
@@ -195,7 +195,7 @@ public class PublicVisibilityTests(CareerApiTestFactory f) : IntegrationTest(f)
         Assert.Equal([shown.Id], (await caller.GetFromJsonAsync<MediaDto>($"/public/anna/media/{media.Id}", TestJson.Options))!.LinkedSkillIds);
         Assert.Equal([shown.Id], (await caller.GetFromJsonAsync<ArtifactDto>($"/public/anna/artifacts/{artifact.Id}", TestJson.Options))!.LinkedSkills.Select(l => l.SkillId));
 
-        Assert.Equal(2, (await owner.GetFromJsonAsync<ProjectDto>($"/projects/{project.Id}", TestJson.Options))!.SkillIds.Count);
+        Assert.Equal(2, (await owner.GetFromJsonAsync<ProjectDto>($"/projects/{project.Id}", TestJson.Options))!.Skills.Count);
         Assert.Equal(parent.Id, (await owner.GetFromJsonAsync<SkillDto>($"/skills/{shown.Id}", TestJson.Options))!.ParentSkillId);
     }
 
@@ -206,8 +206,8 @@ public class PublicVisibilityTests(CareerApiTestFactory f) : IntegrationTest(f)
         var skill = await RegisterSkillAsync(owner, "Kafka");
         await PublishItemAsync(owner, "skills", skill.Id);
         var hidden = await CreateProjectAsync(owner, "Hidden");
-        await ApplyAsync(owner, skill.Id, SkillEdgeContext.InProject(hidden.Id), new DateOnly(2021, 1, 1));
-        await ApplyAsync(owner, skill.Id, SkillEdgeContext.External("self-study"), new DateOnly(2022, 1, 1));
+        await DeepenAsync(owner, skill.Id, SkillEdgeContext.InProject(hidden.Id), Maturity.Working, Maturity.Fluent, new DateOnly(2021, 1, 1));
+        await DeepenAsync(owner, skill.Id, SkillEdgeContext.External("self-study"), Maturity.Fluent, Maturity.Expert, new DateOnly(2022, 1, 1));
         var caller = Factory.ApiClient("svc@lupira.local");
 
         var timeline = await caller.GetFromJsonAsync<SkillTimelineDto>($"/public/anna/skills/{skill.Id}/timeline", TestJson.Options);
@@ -270,9 +270,9 @@ public class PublicVisibilityTests(CareerApiTestFactory f) : IntegrationTest(f)
         return owner;
     }
 
-    private static async Task ApplyAsync(HttpClient api, Guid skillId, SkillEdgeContext context, DateOnly on)
+    private static async Task DeepenAsync(HttpClient api, Guid skillId, SkillEdgeContext context, Maturity from, Maturity to, DateOnly on)
     {
-        var req = new ApplySkillRequest { OccurredOn = on, Intensity = Intensity.Core, Context = context, Evidence = null, Location = null };
-        (await api.PostAsJsonAsync($"/skills/{skillId}/applications", req, TestJson.Options)).EnsureSuccessStatusCode();
+        var req = new DeepenSkillRequest { OccurredOn = on, FromMaturity = from, ToMaturity = to, Note = null, Context = context, Evidence = null, Location = null };
+        (await api.PostAsJsonAsync($"/skills/{skillId}/deepenings", req, TestJson.Options)).EnsureSuccessStatusCode();
     }
 }

@@ -30,7 +30,7 @@ Resource-oriented and conventional:
 - `GET`/`POST` on a collection; `GET` on an item; `PATCH` for partial field updates.
 - `PUT`/`DELETE` for sub-resource membership (e.g. attach/detach a skill or an artifact/media link).
 - `POST` sub-actions only for genuine event-sourced transitions — e.g. project `ship`/`shelve`/`archive`/`reopen`,
-  skill `learnings`/`applications`/`deepenings`, goal `achieve`/`abandon`.
+  skill `learnings`/`deepenings`, goal `achieve`/`abandon`.
 - `GET /resume` and `GET /experience` compose the read models into a résumé and a unified
   engagement+project timeline.
 - Errors are returned as RFC 7807 `application/problem+json`.
@@ -48,7 +48,7 @@ An MCP server exposing the career graph as agent tools, each scoped to the authe
 - Projects: `list_projects`, `create_project`, `update_project`, `ship_project`, `shelve_project`,
   `archive_project`, `reopen_project`, `set_project_engagement`, `attach_project_skill`, `detach_project_skill`
 - Skills: `list_skills`, `create_skill`, `update_skill`, `add_skill_alias`, `retire_skill`, `learn_skill`,
-  `revise_skill_learning`, `deepen_skill`, `retract_skill_deepening`, `record_skill_application`
+  `revise_skill_learning`, `deepen_skill`, `retract_skill_deepening`
 - Artifacts: `list_artifacts`, `register_artifact`, `link_artifact`, `unlink_artifact`
 - Media: `list_media`, `request_media_upload`, `register_media`, `link_media`, `unlink_media`
 - Organizations: `list_organizations`, `create_organization`, `update_organization`
@@ -124,7 +124,8 @@ token's `sub` (then `email`) claim.
 Marten owns the **`career`** schema (event store, snapshots, and projections). The schema is applied
 **deliberately, not on boot** — run the app once with `--apply-schema` as a deploy step before serving
 traffic. Most schema evolution is additive (new event types need no migration; a new projection just
-adds a table).
+adds a table). After an event or aggregate changes shape, `--rebuild-projections` is a second one-shot deploy
+step that recomputes every event-derived document from the stored events, then exits.
 
 ## Deployment
 

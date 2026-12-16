@@ -46,7 +46,7 @@ public sealed class ResumeService(IDocumentSession session)
         var skills = await session.Query<Skill>().Where(s => s.OwnerPrincipalId == ownerId).ToListAsync(ct);
 
         var names = await OrgNamesAsync(engagements.Select(e => e.OrganizationId), ct);
-        var profileDto = profile?.ToDto() ?? new ProfileDto { OwnerPrincipalId = ownerId, FullName = string.Empty };
+        var profileDto = profile?.ToDto() ?? ProfileDto.Empty(ownerId);
 
         var dto = new ResumeDto
         {

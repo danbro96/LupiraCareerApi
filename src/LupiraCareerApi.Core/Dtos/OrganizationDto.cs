@@ -10,7 +10,7 @@ public sealed class OrganizationDto
 
     public required OrganizationKind Kind { get; set; }
 
-    public string? Url { get; set; }
+    public required string? Url { get; set; }
 
-    public Guid? CalContactGroupRef { get; set; }
+    public required Guid? CalContactGroupRef { get; set; }
 }

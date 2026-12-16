@@ -107,11 +107,15 @@ public class EngagementsTests(CareerApiTestFactory f) : IntegrationTest(f)
         var eng = await CreateEngagementAsync(api, org.Id);
         var skill = await RegisterSkillAsync(api, "Kafka");
 
-        var attached = await (await api.PutAsync($"/engagements/{eng.Id}/skills/{skill.Id}", null)).Content.ReadFromJsonAsync<EngagementDto>(TestJson.Options);
-        Assert.Contains(skill.Id, attached!.SkillIds);
+        var attached = await (await api.PutAsJsonAsync($"/engagements/{eng.Id}/skills/{skill.Id}", new EngagementSkillLinkRequest { Intensity = Intensity.Core }, TestJson.Options)).Content.ReadFromJsonAsync<EngagementDto>(TestJson.Options);
+        var link = Assert.Single(attached!.Skills);
+        Assert.Equal((skill.Id, Intensity.Core), (link.SkillId, link.Intensity));
+
+        var revised = await (await api.PutAsJsonAsync($"/engagements/{eng.Id}/skills/{skill.Id}", new EngagementSkillLinkRequest { Intensity = Intensity.Touched }, TestJson.Options)).Content.ReadFromJsonAsync<EngagementDto>(TestJson.Options);
+        Assert.Equal(Intensity.Touched, Assert.Single(revised!.Skills).Intensity);
 
         var detached = await (await api.DeleteAsync($"/engagements/{eng.Id}/skills/{skill.Id}")).Content.ReadFromJsonAsync<EngagementDto>(TestJson.Options);
-        Assert.DoesNotContain(skill.Id, detached!.SkillIds);
+        Assert.Empty(detached!.Skills);
     }
 
     [Fact]
@@ -122,8 +126,8 @@ public class EngagementsTests(CareerApiTestFactory f) : IntegrationTest(f)
         var othersSkill = await RegisterSkillAsync(Factory.ApiClient("bob@strivo.se"));
 
         foreach (var skillId in new[] { Guid.NewGuid(), othersSkill.Id })
-            Assert.Equal(HttpStatusCode.BadRequest, (await api.PutAsync($"/engagements/{eng.Id}/skills/{skillId}", null)).StatusCode);
-        Assert.Empty((await api.GetFromJsonAsync<EngagementDto>($"/engagements/{eng.Id}", TestJson.Options))!.SkillIds);
+            Assert.Equal(HttpStatusCode.BadRequest, (await api.PutAsJsonAsync($"/engagements/{eng.Id}/skills/{skillId}", new EngagementSkillLinkRequest { Intensity = Intensity.Regular }, TestJson.Options)).StatusCode);
+        Assert.Empty((await api.GetFromJsonAsync<EngagementDto>($"/engagements/{eng.Id}", TestJson.Options))!.Skills);
     }
 
     [Fact]
@@ -134,7 +138,7 @@ public class EngagementsTests(CareerApiTestFactory f) : IntegrationTest(f)
         Assert.Equal(HttpStatusCode.NotFound, (await api.GetAsync($"/engagements/{missing}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await api.PatchAsJsonAsync($"/engagements/{missing}", new UpdateEngagementRequest { Summary = "x", Kind = null, Location = null, End = null, EndReason = null }, TestJson.Options)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await api.PostAsJsonAsync($"/engagements/{missing}/titles", new AssumeTitleRequest { Text = "Dev", EffectiveFrom = new DateOnly(2020, 1, 1) }, TestJson.Options)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await api.PutAsync($"/engagements/{missing}/skills/{Guid.NewGuid()}", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await api.PutAsJsonAsync($"/engagements/{missing}/skills/{Guid.NewGuid()}", new EngagementSkillLinkRequest { Intensity = Intensity.Regular }, TestJson.Options)).StatusCode);
     }
 
     [Fact]
@@ -184,7 +188,7 @@ public class EngagementsTests(CareerApiTestFactory f) : IntegrationTest(f)
         var api = Factory.ApiClient("anna@strivo.se");
         var eng = await CreateEngagementAsync(api, (await CreateOrganizationAsync(api)).Id);
         var skill = await RegisterSkillAsync(api);
-        (await api.PostAsJsonAsync($"/skills/{skill.Id}/applications", new ApplySkillRequest { OccurredOn = new DateOnly(2020, 6, 1), Intensity = Intensity.Core, Context = SkillEdgeContext.InEngagement(eng.Id), Evidence = null, Location = null }, TestJson.Options)).EnsureSuccessStatusCode();
+        (await api.PostAsJsonAsync($"/skills/{skill.Id}/learnings", new LearnSkillRequest { OccurredOn = new DateOnly(2020, 6, 1), InitialMaturity = Maturity.Working, Context = SkillEdgeContext.InEngagement(eng.Id), Evidence = null, Location = null }, TestJson.Options)).EnsureSuccessStatusCode();
 
         var resp = await api.DeleteAsync($"/engagements/{eng.Id}");
 

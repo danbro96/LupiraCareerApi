@@ -13,7 +13,7 @@ public sealed class ProfileService(IDocumentSession session)
     public async Task<OpResult<ProfileDto>> GetAsync(Guid ownerId, CancellationToken ct = default)
     {
         var p = await session.Query<Profile>().FirstOrDefaultAsync(x => x.OwnerPrincipalId == ownerId, ct);
-        return OpResult<ProfileDto>.Ok(p?.ToDto() ?? Empty(ownerId));
+        return OpResult<ProfileDto>.Ok(p?.ToDto() ?? ProfileDto.Empty(ownerId));
     }
 
     public async Task<OpResult<ProfileDto>> UpsertAsync(Guid ownerId, UpdateProfileRequest r, CancellationToken ct = default)
@@ -71,6 +71,4 @@ public sealed class ProfileService(IDocumentSession session)
 
     private static string? Revise(string? current, string? given) =>
         given is null ? current : string.IsNullOrWhiteSpace(given) ? null : given;
-
-    private static ProfileDto Empty(Guid ownerId) => new() { OwnerPrincipalId = ownerId, FullName = string.Empty };
 }

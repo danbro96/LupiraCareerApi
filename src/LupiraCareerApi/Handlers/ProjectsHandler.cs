@@ -38,8 +38,8 @@ public sealed class ProjectsHandler(CurrentUser user, ProjectService projects, A
     public async Task<Results<Ok<ProjectDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> DetachEngagementAsync(Guid id, CancellationToken ct) =>
         OpResultMap.OkNotFoundProblem(await projects.DetachFromEngagementAsync((await user.GetAsync(ct)).Id, id, ct));
 
-    public async Task<Results<Ok<ProjectDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> AttachSkillAsync(Guid id, Guid skillId, DateOnly? on, CancellationToken ct) =>
-        OpResultMap.OkNotFoundProblem(await projects.AttachSkillAsync((await user.GetAsync(ct)).Id, id, skillId, on, ct));
+    public async Task<Results<Ok<ProjectDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> AttachSkillAsync(Guid id, Guid skillId, ProjectSkillLinkRequest body, CancellationToken ct) =>
+        OpResultMap.OkNotFoundProblem(await projects.AttachSkillAsync((await user.GetAsync(ct)).Id, id, skillId, body, ct));
 
     public async Task<Results<Ok<ProjectDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> DetachSkillAsync(Guid id, Guid skillId, CancellationToken ct) =>
         OpResultMap.OkNotFoundProblem(await projects.DetachSkillAsync((await user.GetAsync(ct)).Id, id, skillId, ct));

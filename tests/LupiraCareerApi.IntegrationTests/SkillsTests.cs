@@ -97,16 +97,13 @@ public class SkillsTests(CareerApiTestFactory f) : IntegrationTest(f)
         var ctx = SkillEdgeContext.External("self-study");
 
         await api.PostAsJsonAsync($"/skills/{skill.Id}/learnings", new LearnSkillRequest { OccurredOn = new DateOnly(2019, 1, 1), InitialMaturity = Maturity.Working, Context = ctx, Evidence = null, Location = null }, TestJson.Options);
-        await api.PostAsJsonAsync($"/skills/{skill.Id}/applications", new ApplySkillRequest { OccurredOn = new DateOnly(2020, 1, 1), Intensity = Intensity.Core, Context = ctx, Evidence = null, Location = null }, TestJson.Options);
         await api.PostAsJsonAsync($"/skills/{skill.Id}/deepenings", new DeepenSkillRequest { OccurredOn = new DateOnly(2021, 1, 1), FromMaturity = Maturity.Working, ToMaturity = Maturity.Expert, Note = "led a migration", Context = ctx, Evidence = null, Location = null }, TestJson.Options);
 
         var timeline = await api.GetFromJsonAsync<SkillTimeline>($"/skills/{skill.Id}/timeline", TestJson.Options);
-        Assert.Equal(3, timeline!.Entries.Count);
+        Assert.Equal(2, timeline!.Entries.Count);
         Assert.Contains(timeline.Entries, e => e.Kind == "Learned");
-        Assert.Contains(timeline.Entries, e => e.Kind == "Applied");
         Assert.Contains(timeline.Entries, e => e.Kind == "Deepened");
 
-        // Maturity tracks Learned + Deepened only — an application does not move it.
         var maturity = await api.GetFromJsonAsync<SkillMaturity>($"/skills/{skill.Id}/maturity", TestJson.Options);
         Assert.Equal(Maturity.Expert, maturity!.Current);
         Assert.Equal(2, maturity.Trajectory.Count);
@@ -211,7 +208,6 @@ public class SkillsTests(CareerApiTestFactory f) : IntegrationTest(f)
         foreach (var ctx in contexts)
         {
             Assert.Equal(HttpStatusCode.BadRequest, (await api.PostAsJsonAsync($"/skills/{skill.Id}/learnings", new LearnSkillRequest { OccurredOn = day, InitialMaturity = Maturity.Working, Context = ctx, Evidence = null, Location = null }, TestJson.Options)).StatusCode);
-            Assert.Equal(HttpStatusCode.BadRequest, (await api.PostAsJsonAsync($"/skills/{skill.Id}/applications", new ApplySkillRequest { OccurredOn = day, Intensity = Intensity.Core, Context = ctx, Evidence = null, Location = null }, TestJson.Options)).StatusCode);
             Assert.Equal(HttpStatusCode.BadRequest, (await api.PostAsJsonAsync($"/skills/{skill.Id}/deepenings", new DeepenSkillRequest { OccurredOn = day, FromMaturity = Maturity.Working, ToMaturity = Maturity.Fluent, Note = null, Context = ctx, Evidence = null, Location = null }, TestJson.Options)).StatusCode);
         }
 

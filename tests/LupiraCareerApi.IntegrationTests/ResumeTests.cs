@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using Lupira.Testing.Postgres;
 using LupiraCareerApi.Core.Domain.Shared;
 using LupiraCareerApi.Core.Dtos;
+using LupiraCareerApi.Core.Domain.Skills;
 using Xunit;
 
 namespace LupiraCareerApi.IntegrationTests;
@@ -46,7 +47,7 @@ public class ResumeTests(CareerApiTestFactory f) : IntegrationTest(f)
         var api = Factory.ApiClient("anna@strivo.se");
         var project = await CreateProjectAsync(api, "Rebuild");
         var skill = await RegisterSkillAsync(api);
-        (await api.PutAsync($"/projects/{project.Id}/skills/{skill.Id}", null)).EnsureSuccessStatusCode();
+        (await api.PutAsJsonAsync($"/projects/{project.Id}/skills/{skill.Id}", new ProjectSkillLinkRequest { Intensity = Intensity.Regular }, TestJson.Options)).EnsureSuccessStatusCode();
         (await api.PostAsJsonAsync($"/projects/{project.Id}/ship", new ShipProjectRequest { ShippedOn = new DateOnly(2021, 9, 1), Outcome = "launched" }, TestJson.Options)).EnsureSuccessStatusCode();
 
         var experience = await api.GetFromJsonAsync<List<ExperienceItemDto>>("/experience", TestJson.Options);

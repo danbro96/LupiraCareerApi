@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using Lupira.Testing.Postgres;
 using LupiraCareerApi.Core.Dtos;
 using ModelContextProtocol.Client;
+using LupiraCareerApi.Core.Domain.Skills;
 using Xunit;
 
 namespace LupiraCareerApi.IntegrationTests;
@@ -66,15 +67,16 @@ public class McpEngagementToolsTests(CareerApiTestFactory f) : IntegrationTest(f
         {
             ["engagementId"] = eng.Id,
             ["skillId"] = skill.Id,
+            ["intensity"] = "Core",
         });
-        Assert.Contains(skill.Id, attached.SkillIds);
+        Assert.Equal(Intensity.Core, Assert.Single(attached.Skills, l => l.SkillId == skill.Id).Intensity);
 
         var detached = await CallAsync(api, eng.Id, "detach_engagement_skill", new()
         {
             ["engagementId"] = eng.Id,
             ["skillId"] = skill.Id,
         });
-        Assert.DoesNotContain(skill.Id, detached.SkillIds);
+        Assert.Empty(detached.Skills);
     }
 
     [Fact]

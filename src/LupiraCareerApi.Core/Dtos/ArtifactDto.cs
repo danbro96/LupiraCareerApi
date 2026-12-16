@@ -12,9 +12,9 @@ public sealed class ArtifactDto
 
     public required string Title { get; set; }
 
-    public string? Description { get; set; }
+    public required string? Description { get; set; }
 
-    public DateOnly? ProducedOn { get; set; }
+    public required DateOnly? ProducedOn { get; set; }
 
     public required bool Archived { get; set; }
 

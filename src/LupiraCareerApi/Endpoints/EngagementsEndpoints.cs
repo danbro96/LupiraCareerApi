@@ -32,7 +32,7 @@ public static class EngagementsEndpoints
         g.MapPatch("{id:guid}/titles/{titleId:guid}", (EngagementsHandler h, Guid id, Guid titleId, UpdateTitleRequest body, CancellationToken ct) => h.UpdateTitleAsync(id, titleId, body, ct))
             .WithName("UpdateEngagementTitle");
 
-        g.MapPut("{id:guid}/skills/{skillId:guid}", (EngagementsHandler h, Guid id, Guid skillId, DateOnly? on, CancellationToken ct) => h.AttachSkillAsync(id, skillId, on, ct))
+        g.MapPut("{id:guid}/skills/{skillId:guid}", (EngagementsHandler h, Guid id, Guid skillId, EngagementSkillLinkRequest body, CancellationToken ct) => h.AttachSkillAsync(id, skillId, body, ct))
             .WithName("AttachEngagementSkill");
         g.MapDelete("{id:guid}/skills/{skillId:guid}", (EngagementsHandler h, Guid id, Guid skillId, CancellationToken ct) => h.DetachSkillAsync(id, skillId, ct))
             .WithName("DetachEngagementSkill");

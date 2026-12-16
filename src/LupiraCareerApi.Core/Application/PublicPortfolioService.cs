@@ -219,13 +219,13 @@ public sealed class PublicPortfolioService(
 
         public EngagementDto Strip(EngagementDto e)
         {
-            e.SkillIds = [.. e.SkillIds.Where(Skills.Contains)];
+            e.Skills = [.. e.Skills.Where(l => Skills.Contains(l.SkillId))];
             return e;
         }
 
         public ProjectDto Strip(ProjectDto p)
         {
-            p.SkillIds = [.. p.SkillIds.Where(Skills.Contains)];
+            p.Skills = [.. p.Skills.Where(l => Skills.Contains(l.SkillId))];
             return p;
         }
 

@@ -33,7 +33,7 @@ public class Engagement
 
     public List<TitleEpoch> Titles { get; set; } = new();
 
-    public List<Guid> SkillIds { get; set; } = new();
+    public List<EngagementSkillLink> Skills { get; set; } = new();
 
     public string? CurrentTitle =>
         Titles.LastOrDefault(t => t.To is null)?.Text
@@ -94,11 +94,17 @@ public class Engagement
 
     public void Apply(EngagementSkillAttached e)
     {
-        if (!SkillIds.Contains(e.SkillId))
-            SkillIds.Add(e.SkillId);
+        if (Skills.All(l => l.SkillId != e.SkillId))
+            Skills.Add(new EngagementSkillLink { SkillId = e.SkillId, Intensity = e.Intensity, AttachedOn = e.AttachedOn });
     }
 
-    public void Apply(EngagementSkillDetached e) => SkillIds.Remove(e.SkillId);
+    public void Apply(EngagementSkillLinkRevised e)
+    {
+        var link = Skills.FirstOrDefault(l => l.SkillId == e.SkillId);
+        if (link is not null) link.Intensity = e.Intensity;
+    }
+
+    public void Apply(EngagementSkillDetached e) => Skills.RemoveAll(l => l.SkillId == e.SkillId);
 
     public void Apply(EngagementPublished _) => IsPublished = true;
 

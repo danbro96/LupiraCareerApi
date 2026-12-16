@@ -1290,16 +1290,18 @@
               "type": "string",
               "format": "uuid"
             }
-          },
-          {
-            "name": "on",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EngagementSkillLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -2329,16 +2331,18 @@
               "type": "string",
               "format": "uuid"
             }
-          },
-          {
-            "name": "on",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectSkillLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -3266,82 +3270,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/LearnSkillRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SkillDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
-    "/skills/{id}/applications": {
-      "post": {
-        "tags": [
-          "Skills"
-        ],
-        "operationId": "ApplySkill",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ApplySkillRequest"
               }
             }
           },
@@ -6935,52 +6863,14 @@
           }
         }
       },
-      "ApplySkillRequest": {
-        "required": [
-          "occurredOn",
-          "intensity",
-          "context"
-        ],
-        "type": "object",
-        "properties": {
-          "occurredOn": {
-            "type": "string",
-            "format": "date"
-          },
-          "intensity": {
-            "$ref": "#/components/schemas/Intensity"
-          },
-          "context": {
-            "$ref": "#/components/schemas/SkillEdgeContext"
-          },
-          "evidence": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/Evidence"
-              }
-            ]
-          },
-          "location": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/Location"
-              }
-            ]
-          }
-        }
-      },
       "ArtifactDto": {
         "required": [
           "id",
           "kind",
           "url",
           "title",
+          "description",
+          "producedOn",
           "archived",
           "isPublished",
           "linkedProjectIds",
@@ -7292,11 +7182,16 @@
           "id",
           "kind",
           "organizationId",
+          "organizationName",
           "start",
+          "end",
+          "location",
+          "summary",
           "isPublished",
           "prominence",
+          "currentTitle",
           "titles",
-          "skillIds"
+          "skills"
         ],
         "type": "object",
         "properties": {
@@ -7362,11 +7257,10 @@
               "$ref": "#/components/schemas/TitleEpochDto"
             }
           },
-          "skillIds": {
+          "skills": {
             "type": "array",
             "items": {
-              "type": "string",
-              "format": "uuid"
+              "$ref": "#/components/schemas/EngagementSkillLinkDto"
             }
           }
         }
@@ -7379,6 +7273,40 @@
           "Volunteer",
           "OpenSource"
         ]
+      },
+      "EngagementSkillLinkDto": {
+        "required": [
+          "skillId",
+          "intensity"
+        ],
+        "type": "object",
+        "properties": {
+          "skillId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intensity": {
+            "$ref": "#/components/schemas/Intensity"
+          }
+        }
+      },
+      "EngagementSkillLinkRequest": {
+        "required": [
+          "intensity"
+        ],
+        "type": "object",
+        "properties": {
+          "intensity": {
+            "$ref": "#/components/schemas/Intensity"
+          },
+          "on": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
       },
       "Evidence": {
         "required": [
@@ -7409,6 +7337,10 @@
           "id",
           "title",
           "occurredOn",
+          "endDate",
+          "organizationId",
+          "organizationName",
+          "location",
           "skillIds"
         ],
         "type": "object",
@@ -7476,9 +7408,14 @@
       "GoalDto": {
         "required": [
           "id",
+          "skillId",
           "targetMaturity",
+          "deadline",
           "motivation",
           "status",
+          "resolvedAt",
+          "resolutionReason",
+          "evidenceArtifactId",
           "progress"
         ],
         "type": "object",
@@ -7665,7 +7602,10 @@
           "blobRef",
           "url",
           "mimeType",
+          "width",
+          "height",
           "altText",
+          "caption",
           "archived",
           "isPublished",
           "linkedProjects",
@@ -7793,7 +7733,8 @@
       "MeDto": {
         "required": [
           "id",
-          "email"
+          "email",
+          "displayName"
         ],
         "type": "object",
         "properties": {
@@ -7816,7 +7757,9 @@
         "required": [
           "id",
           "name",
-          "kind"
+          "kind",
+          "url",
+          "calContactGroupRef"
         ],
         "type": "object",
         "properties": {
@@ -7899,7 +7842,17 @@
       "ProfileDto": {
         "required": [
           "ownerPrincipalId",
-          "fullName"
+          "fullName",
+          "tagline",
+          "bio",
+          "location",
+          "email",
+          "phone",
+          "githubUrl",
+          "linkedInUrl",
+          "websiteUrl",
+          "publicHandle",
+          "isPublished"
         ],
         "type": "object",
         "properties": {
@@ -7975,10 +7928,18 @@
           "kind",
           "title",
           "slug",
+          "description",
+          "narrative",
+          "url",
+          "engagementId",
+          "start",
+          "end",
+          "outcome",
           "status",
           "isPublished",
           "prominence",
-          "skillIds"
+          "hours",
+          "skills"
         ],
         "type": "object",
         "properties": {
@@ -8049,11 +8010,17 @@
           "prominence": {
             "$ref": "#/components/schemas/Prominence"
           },
-          "skillIds": {
+          "hours": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "skills": {
             "type": "array",
             "items": {
-              "type": "string",
-              "format": "uuid"
+              "$ref": "#/components/schemas/ProjectSkillLinkDto"
             }
           }
         }
@@ -8079,6 +8046,56 @@
           },
           "role": {
             "$ref": "#/components/schemas/MediaRole"
+          }
+        }
+      },
+      "ProjectSkillLinkDto": {
+        "required": [
+          "skillId",
+          "intensity",
+          "hours"
+        ],
+        "type": "object",
+        "properties": {
+          "skillId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intensity": {
+            "$ref": "#/components/schemas/Intensity"
+          },
+          "hours": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ProjectSkillLinkRequest": {
+        "required": [
+          "intensity"
+        ],
+        "type": "object",
+        "properties": {
+          "intensity": {
+            "$ref": "#/components/schemas/Intensity"
+          },
+          "hours": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Estimated hours the skill was exercised on the project; never more than the project's own hours.",
+            "format": "int32"
+          },
+          "on": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -8488,9 +8505,11 @@
           "name",
           "category",
           "aliases",
+          "parentSkillId",
           "retired",
           "isPublished",
           "prominence",
+          "firstLearnedOn",
           "currentMaturity"
         ],
         "type": "object",
@@ -8655,7 +8674,6 @@
           "contextKind",
           "contextId",
           "contextLabel",
-          "intensity",
           "maturity",
           "otherSkillId",
           "note"
@@ -8692,16 +8710,6 @@
               "string"
             ]
           },
-          "intensity": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/Intensity"
-              }
-            ]
-          },
           "maturity": {
             "oneOf": [
               {
@@ -8731,7 +8739,8 @@
         "required": [
           "titleId",
           "text",
-          "from"
+          "from",
+          "to"
         ],
         "type": "object",
         "properties": {
@@ -8983,6 +8992,14 @@
               "string"
             ],
             "description": "Markdown; empty clears it."
+          },
+          "hours": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Estimated hours spent on the project; 0 clears it.",
+            "format": "int32"
           }
         }
       },
