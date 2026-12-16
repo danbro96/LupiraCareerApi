@@ -32,4 +32,27 @@ public class ProjectionRebuildTests(CareerApiTestFactory f) : IntegrationTest(f)
         Assert.Equal((skill.Id, Intensity.Core, 12), (link.SkillId, link.Intensity, link.Hours));
         Assert.Equal(Intensity.Regular, Assert.Single((await api.GetFromJsonAsync<EngagementDto>($"/engagements/{eng.Id}", TestJson.Options))!.Skills).Intensity);
     }
+
+    [Fact]
+    public async Task Rebuild_reads_stored_attach_events_without_intensity_as_touched()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var skill = await RegisterSkillAsync(api);
+        var eng = await CreateEngagementAsync(api, (await CreateOrganizationAsync(api)).Id);
+        var project = await CreateProjectAsync(api);
+        (await api.PutAsJsonAsync($"/projects/{project.Id}/skills/{skill.Id}", new ProjectSkillLinkRequest { Intensity = Intensity.Core }, TestJson.Options)).EnsureSuccessStatusCode();
+        (await api.PutAsJsonAsync($"/engagements/{eng.Id}/skills/{skill.Id}", new EngagementSkillLinkRequest { Intensity = Intensity.Core }, TestJson.Options)).EnsureSuccessStatusCode();
+        await using (var conn = Store.Storage.Database.CreateConnection())
+        {
+            await conn.OpenAsync();
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = $"update {Store.Options.DatabaseSchemaName}.mt_events set data = data - 'Intensity' where type in ('project_skill_attached', 'engagement_skill_attached')";
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        await ProjectionRebuild.RunAsync(Store);
+
+        Assert.Equal(Intensity.Touched, Assert.Single((await api.GetFromJsonAsync<ProjectDto>($"/projects/{project.Id}", TestJson.Options))!.Skills).Intensity);
+        Assert.Equal(Intensity.Touched, Assert.Single((await api.GetFromJsonAsync<EngagementDto>($"/engagements/{eng.Id}", TestJson.Options))!.Skills).Intensity);
+    }
 }
