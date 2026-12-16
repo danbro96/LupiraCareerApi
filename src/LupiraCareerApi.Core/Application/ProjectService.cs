@@ -1,5 +1,6 @@
 using Lupira.Results;
 using LupiraCareerApi.Core.Domain.Engagements;
+using LupiraCareerApi.Core.Domain.Media;
 using LupiraCareerApi.Core.Domain.Projects;
 using LupiraCareerApi.Core.Domain.Projects.Events;
 using LupiraCareerApi.Core.Domain.Shared;
@@ -92,6 +93,29 @@ public sealed class ProjectService(IDocumentSession session)
         return await AppendAsync(ownerId, id, e, ct);
     }
 
+    public async Task<OpResult<ProjectDto>> RecordMilestoneAsync(Guid ownerId, Guid id, ProjectMilestoneRequest r, CancellationToken ct = default)
+    {
+        var p = await LoadOwnedAsync(ownerId, id, ct);
+        if (p is null) return OpResult<ProjectDto>.NotFound();
+        if (await CheckMilestoneAsync(ownerId, p, r, ct) is { } problem) return problem;
+        return await AppendAsync(ownerId, id, new ProjectMilestoneRecorded(id, Guid.NewGuid(), r.On, r.Title.Trim(), BlankToNull(r.Note), r.MediaId), ct);
+    }
+
+    public async Task<OpResult<ProjectDto>> ReviseMilestoneAsync(Guid ownerId, Guid id, Guid milestoneId, ProjectMilestoneRequest r, CancellationToken ct = default)
+    {
+        var p = await LoadOwnedAsync(ownerId, id, ct);
+        if (p is null || p.Milestones.All(m => m.Id != milestoneId)) return OpResult<ProjectDto>.NotFound();
+        if (await CheckMilestoneAsync(ownerId, p, r, ct) is { } problem) return problem;
+        return await AppendAsync(ownerId, id, new ProjectMilestoneRevised(id, milestoneId, r.On, r.Title.Trim(), BlankToNull(r.Note), r.MediaId), ct);
+    }
+
+    public async Task<OpResult<ProjectDto>> RemoveMilestoneAsync(Guid ownerId, Guid id, Guid milestoneId, CancellationToken ct = default)
+    {
+        var p = await LoadOwnedAsync(ownerId, id, ct);
+        if (p is null || p.Milestones.All(m => m.Id != milestoneId)) return OpResult<ProjectDto>.NotFound();
+        return await AppendAsync(ownerId, id, new ProjectMilestoneRemoved(id, milestoneId), ct);
+    }
+
     public Task<OpResult<ProjectDto>> DetachSkillAsync(Guid ownerId, Guid id, Guid skillId, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, new ProjectSkillDetached(id, skillId), ct);
 
@@ -111,6 +135,22 @@ public sealed class ProjectService(IDocumentSession session)
 
     public Task<OpResult<ProjectDto>> SetProminenceAsync(Guid ownerId, Guid id, Prominence prominence, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, new ProjectProminenceSet(id, prominence), ct);
+
+    private static string? BlankToNull(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+
+    private async Task<OpResult<ProjectDto>?> CheckMilestoneAsync(Guid ownerId, Project p, ProjectMilestoneRequest r, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(r.Title)) return OpResult<ProjectDto>.Invalid("Title is required.");
+        if (p.Start is DateOnly start && r.On < start) return OpResult<ProjectDto>.Invalid("On can't be before the project's start.");
+        if (r.MediaId is Guid mediaId)
+        {
+            var media = await session.LoadAsync<MediaAsset>(mediaId, ct);
+            if (media is null || media.OwnerPrincipalId != ownerId || media.LinkedProjects.All(l => l.ProjectId != p.Id))
+                return OpResult<ProjectDto>.Invalid("MediaId must reference one of your media linked to this project.");
+        }
+
+        return null;
+    }
 
     private async Task<OpResult<ProjectDto>> AppendAsync(Guid ownerId, Guid id, object @event, CancellationToken ct)
     {

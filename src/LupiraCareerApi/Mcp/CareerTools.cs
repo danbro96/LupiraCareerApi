@@ -205,6 +205,41 @@ public sealed class CareerTools
         [Description("The skill id.")] Guid skillId) =>
         (await projects.DetachSkillAsync((await user.GetAsync()).Id, projectId, skillId)).Require();
 
+    [McpServerTool(Name = "record_project_milestone", UseStructuredContent = true)]
+    [Description("Record a dated moment in a project: a first prototype, a launch, a decision. It can't be dated " +
+        "before the project's start. media, when given, must be one of the caller's media already linked to the " +
+        "project. Milestones come back in date order on the project.")]
+    public static async Task<ProjectDto> RecordProjectMilestone(
+        ProjectService projects, CurrentUser user,
+        [Description("The project id.")] Guid projectId,
+        [Description("The day it happened.")] DateOnly on,
+        [Description("A short title.")] string title,
+        [Description("A sentence of context; omit when the title says it all.")] string? note = null,
+        [Description("A media id linked to the project, shown with the milestone.")] Guid? mediaId = null) =>
+        (await projects.RecordMilestoneAsync((await user.GetAsync()).Id, projectId,
+            new ProjectMilestoneRequest { On = on, Title = title, Note = note, MediaId = mediaId })).Require();
+
+    [McpServerTool(Name = "revise_project_milestone", UseStructuredContent = true)]
+    [Description("Replace a milestone's date, title, note and media with what is given.")]
+    public static async Task<ProjectDto> ReviseProjectMilestone(
+        ProjectService projects, CurrentUser user,
+        [Description("The project id.")] Guid projectId,
+        [Description("The milestone id, from the project's milestones.")] Guid milestoneId,
+        [Description("The day it happened.")] DateOnly on,
+        [Description("A short title.")] string title,
+        [Description("A sentence of context; omit to clear.")] string? note = null,
+        [Description("A media id linked to the project; omit to clear.")] Guid? mediaId = null) =>
+        (await projects.ReviseMilestoneAsync((await user.GetAsync()).Id, projectId, milestoneId,
+            new ProjectMilestoneRequest { On = on, Title = title, Note = note, MediaId = mediaId })).Require();
+
+    [McpServerTool(Name = "remove_project_milestone", UseStructuredContent = true)]
+    [Description("Remove a milestone from a project.")]
+    public static async Task<ProjectDto> RemoveProjectMilestone(
+        ProjectService projects, CurrentUser user,
+        [Description("The project id.")] Guid projectId,
+        [Description("The milestone id.")] Guid milestoneId) =>
+        (await projects.RemoveMilestoneAsync((await user.GetAsync()).Id, projectId, milestoneId)).Require();
+
     [McpServerTool(Name = "list_skills", UseStructuredContent = true)]
     [Description("List every skill on the caller's graph with the maturity it has reached — Aware, Working, " +
         "Fluent, Expert or Teaching. Skills are categorised (Language, Framework, Tool, Platform, Method, Domain, " +

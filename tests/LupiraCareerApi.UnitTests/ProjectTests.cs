@@ -177,4 +177,27 @@ public class ProjectTests
         p.Apply(new ProjectHoursSet(id, null));
         Assert.Null(p.Hours);
     }
+
+    [Fact]
+    public void Milestones_are_kept_in_date_order_and_can_be_revised_and_removed()
+    {
+        var (p, id) = Started();
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        p.Apply(new ProjectMilestoneRecorded(id, second, new DateOnly(2021, 8, 1), "Launch", "Went live", null));
+        p.Apply(new ProjectMilestoneRecorded(id, first, new DateOnly(2021, 4, 1), "Prototype", null, null));
+
+        Assert.Equal([first, second], p.Milestones.Select(m => m.Id));
+
+        var media = Guid.NewGuid();
+        p.Apply(new ProjectMilestoneRevised(id, first, new DateOnly(2021, 9, 1), "Prototype demo", "Shown to the team", media));
+
+        Assert.Equal([second, first], p.Milestones.Select(m => m.Id));
+        var revised = p.Milestones.Last();
+        Assert.Equal((new DateOnly(2021, 9, 1), "Prototype demo", "Shown to the team", media), (revised.On, revised.Title, revised.Note, revised.MediaId));
+
+        p.Apply(new ProjectMilestoneRemoved(id, second));
+
+        Assert.Equal([first], p.Milestones.Select(m => m.Id));
+    }
 }

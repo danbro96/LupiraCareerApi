@@ -151,6 +151,40 @@ public class McpProjectToolsTests(CareerApiTestFactory f) : IntegrationTest(f)
         Assert.Empty(detached.Skills);
     }
 
+    [Fact]
+    public async Task Record_revise_and_remove_project_milestone()
+    {
+        var api = Factory.ApiClient(User);
+        var project = await CreateProjectAsync(api);
+
+        var recorded = await CallAsync(api, project.Id, "record_project_milestone", new()
+        {
+            ["projectId"] = project.Id,
+            ["on"] = "2021-06-01",
+            ["title"] = "Launch",
+            ["note"] = "Went live",
+        });
+        var milestone = Assert.Single(recorded.Milestones);
+        Assert.Equal((new DateOnly(2021, 6, 1), "Launch", "Went live"), (milestone.On, milestone.Title, milestone.Note));
+
+        var revised = await CallAsync(api, project.Id, "revise_project_milestone", new()
+        {
+            ["projectId"] = project.Id,
+            ["milestoneId"] = milestone.Id,
+            ["on"] = "2021-06-02",
+            ["title"] = "Public launch",
+        });
+        var changed = Assert.Single(revised.Milestones);
+        Assert.Equal((new DateOnly(2021, 6, 2), "Public launch", null), (changed.On, changed.Title, changed.Note));
+
+        var removed = await CallAsync(api, project.Id, "remove_project_milestone", new()
+        {
+            ["projectId"] = project.Id,
+            ["milestoneId"] = milestone.Id,
+        });
+        Assert.Empty(removed.Milestones);
+    }
+
     private async Task<ProjectDto> CallAsync(HttpClient api, Guid projectId, string tool, Dictionary<string, object?> args)
     {
         await using var mcp = await ConnectMcpAsync(User);

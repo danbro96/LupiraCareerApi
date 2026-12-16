@@ -36,4 +36,6 @@ public sealed class ProjectDto
     public required int? Hours { get; set; }
 
     public required IReadOnlyList<ProjectSkillLinkDto> Skills { get; set; }
+
+    public required IReadOnlyList<ProjectMilestoneDto> Milestones { get; set; }
 }

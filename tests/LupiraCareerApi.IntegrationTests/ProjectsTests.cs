@@ -275,4 +275,54 @@ public class ProjectsTests(CareerApiTestFactory f) : IntegrationTest(f)
         Assert.Equal(HttpStatusCode.NotFound, resp.StatusCode);
         Assert.Equal(Prominence.Standard, (await anna.GetFromJsonAsync<ProjectDto>($"/projects/{project.Id}", TestJson.Options))!.Prominence);
     }
+
+    [Fact]
+    public async Task Milestones_are_recorded_revised_and_removed_in_date_order()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var project = await CreateProjectAsync(api);
+        var media = await RegisterMediaAsync(api);
+        (await api.PutAsJsonAsync($"/media/{media.Id}/projects/{project.Id}", new MediaProjectRoleRequest { Role = MediaRole.Gallery }, TestJson.Options)).EnsureSuccessStatusCode();
+
+        await api.PostAsJsonAsync($"/projects/{project.Id}/milestones", new ProjectMilestoneRequest { On = new DateOnly(2021, 8, 1), Title = " Launch ", Note = " ", MediaId = media.Id }, TestJson.Options);
+        var recorded = await (await api.PostAsJsonAsync($"/projects/{project.Id}/milestones", new ProjectMilestoneRequest { On = new DateOnly(2021, 3, 1), Title = "Prototype" }, TestJson.Options)).Content.ReadFromJsonAsync<ProjectDto>(TestJson.Options);
+
+        Assert.Equal(["Prototype", "Launch"], recorded!.Milestones.Select(m => m.Title));
+        var launch = recorded.Milestones.Last();
+        Assert.Equal((null, media.Id), (launch.Note, launch.MediaId));
+
+        var prototype = recorded.Milestones.First();
+        var revised = await (await api.PutAsJsonAsync($"/projects/{project.Id}/milestones/{prototype.Id}", new ProjectMilestoneRequest { On = new DateOnly(2021, 9, 1), Title = "Prototype demo", Note = "Shown" }, TestJson.Options)).Content.ReadFromJsonAsync<ProjectDto>(TestJson.Options);
+        Assert.Equal(["Launch", "Prototype demo"], revised!.Milestones.Select(m => m.Title));
+
+        var removed = await (await api.DeleteAsync($"/projects/{project.Id}/milestones/{launch.Id}")).Content.ReadFromJsonAsync<ProjectDto>(TestJson.Options);
+        Assert.Equal(["Prototype demo"], removed!.Milestones.Select(m => m.Title));
+    }
+
+    [Fact]
+    public async Task Milestone_rules_reject_a_blank_title_a_date_before_the_start_and_media_not_linked_to_the_project()
+    {
+        var api = Factory.ApiClient("anna@strivo.se");
+        var project = await CreateProjectAsync(api);
+        var unlinked = await RegisterMediaAsync(api);
+        var url = $"/projects/{project.Id}/milestones";
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await api.PostAsJsonAsync(url, new ProjectMilestoneRequest { On = new DateOnly(2021, 3, 1), Title = " " }, TestJson.Options)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await api.PostAsJsonAsync(url, new ProjectMilestoneRequest { On = new DateOnly(2020, 12, 31), Title = "Early" }, TestJson.Options)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await api.PostAsJsonAsync(url, new ProjectMilestoneRequest { On = new DateOnly(2021, 3, 1), Title = "Photo", MediaId = unlinked.Id }, TestJson.Options)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await api.PutAsJsonAsync($"{url}/{Guid.NewGuid()}", new ProjectMilestoneRequest { On = new DateOnly(2021, 3, 1), Title = "Ghost" }, TestJson.Options)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await api.DeleteAsync($"{url}/{Guid.NewGuid()}")).StatusCode);
+        Assert.Empty((await api.GetFromJsonAsync<ProjectDto>($"/projects/{project.Id}", TestJson.Options))!.Milestones);
+    }
+
+    [Fact]
+    public async Task Milestones_of_another_owners_project_are_not_found()
+    {
+        var project = await CreateProjectAsync(Factory.ApiClient("anna@strivo.se"));
+        var other = Factory.ApiClient("bob@x.test");
+
+        var resp = await other.PostAsJsonAsync($"/projects/{project.Id}/milestones", new ProjectMilestoneRequest { On = new DateOnly(2021, 3, 1), Title = "Mine now" }, TestJson.Options);
+
+        Assert.Equal(HttpStatusCode.NotFound, resp.StatusCode);
+    }
 }

@@ -108,6 +108,9 @@ public static class MartenRegistrations
         opts.Events.MapEventType<ProjectSkillDetached>("project_skill_detached");
         opts.Events.MapEventType<ProjectSkillLinkRevised>("project_skill_link_revised");
         opts.Events.MapEventType<ProjectHoursSet>("project_hours_set");
+        opts.Events.MapEventType<ProjectMilestoneRecorded>("project_milestone_recorded");
+        opts.Events.MapEventType<ProjectMilestoneRevised>("project_milestone_revised");
+        opts.Events.MapEventType<ProjectMilestoneRemoved>("project_milestone_removed");
         opts.Events.MapEventType<ProjectPublished>("project_published");
         opts.Events.MapEventType<ProjectUnpublished>("project_unpublished");
         opts.Events.MapEventType<ProjectProminenceSet>("project_prominence_set");

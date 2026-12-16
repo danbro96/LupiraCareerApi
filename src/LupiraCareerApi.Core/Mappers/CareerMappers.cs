@@ -49,6 +49,7 @@ public static class CareerMappers
         Prominence = p.Prominence,
         Hours = p.Hours,
         Skills = [.. p.Skills.Select(l => new ProjectSkillLinkDto { SkillId = l.SkillId, Intensity = l.Intensity, Hours = l.Hours })],
+        Milestones = [.. p.Milestones.Select(m => new ProjectMilestoneDto { Id = m.Id, On = m.On, Title = m.Title, Note = m.Note, MediaId = m.MediaId })],
     };
 
     public static SkillDto ToDto(this Skill s) => new()

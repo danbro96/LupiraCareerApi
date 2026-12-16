@@ -44,6 +44,13 @@ public static class ProjectsEndpoints
         g.MapDelete("{id:guid}/skills/{skillId:guid}", (ProjectsHandler h, Guid id, Guid skillId, CancellationToken ct) => h.DetachSkillAsync(id, skillId, ct))
             .WithName("DetachProjectSkill");
 
+        g.MapPost("{id:guid}/milestones", (ProjectsHandler h, Guid id, ProjectMilestoneRequest body, CancellationToken ct) => h.RecordMilestoneAsync(id, body, ct))
+            .WithName("RecordProjectMilestone");
+        g.MapPut("{id:guid}/milestones/{milestoneId:guid}", (ProjectsHandler h, Guid id, Guid milestoneId, ProjectMilestoneRequest body, CancellationToken ct) => h.ReviseMilestoneAsync(id, milestoneId, body, ct))
+            .WithName("ReviseProjectMilestone");
+        g.MapDelete("{id:guid}/milestones/{milestoneId:guid}", (ProjectsHandler h, Guid id, Guid milestoneId, CancellationToken ct) => h.RemoveMilestoneAsync(id, milestoneId, ct))
+            .WithName("RemoveProjectMilestone");
+
         g.MapGet("{id:guid}/artifacts", (ProjectsHandler h, Guid id, CancellationToken ct) => h.ArtifactsAsync(id, ct))
             .WithName("ListProjectArtifacts");
         g.MapGet("{id:guid}/media", (ProjectsHandler h, Guid id, CancellationToken ct) => h.MediaAsync(id, ct))

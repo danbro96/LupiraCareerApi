@@ -44,6 +44,15 @@ public sealed class ProjectsHandler(CurrentUser user, ProjectService projects, A
     public async Task<Results<Ok<ProjectDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> DetachSkillAsync(Guid id, Guid skillId, CancellationToken ct) =>
         OpResultMap.OkNotFoundProblem(await projects.DetachSkillAsync((await user.GetAsync(ct)).Id, id, skillId, ct));
 
+    public async Task<Results<Ok<ProjectDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> RecordMilestoneAsync(Guid id, ProjectMilestoneRequest body, CancellationToken ct) =>
+        OpResultMap.OkNotFoundProblem(await projects.RecordMilestoneAsync((await user.GetAsync(ct)).Id, id, body, ct));
+
+    public async Task<Results<Ok<ProjectDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> ReviseMilestoneAsync(Guid id, Guid milestoneId, ProjectMilestoneRequest body, CancellationToken ct) =>
+        OpResultMap.OkNotFoundProblem(await projects.ReviseMilestoneAsync((await user.GetAsync(ct)).Id, id, milestoneId, body, ct));
+
+    public async Task<Results<Ok<ProjectDto>, NotFound, ProblemHttpResult, UnauthorizedHttpResult>> RemoveMilestoneAsync(Guid id, Guid milestoneId, CancellationToken ct) =>
+        OpResultMap.OkNotFoundProblem(await projects.RemoveMilestoneAsync((await user.GetAsync(ct)).Id, id, milestoneId, ct));
+
     public async Task<Results<Ok<List<ArtifactDto>>, ProblemHttpResult, UnauthorizedHttpResult>> ArtifactsAsync(Guid id, CancellationToken ct) =>
         OpResultMap.OkProblem(await artifacts.ForProjectAsync((await user.GetAsync(ct)).Id, id, ct));
 

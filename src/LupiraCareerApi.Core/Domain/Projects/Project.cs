@@ -44,6 +44,8 @@ public class Project
 
     public List<ProjectSkillLink> Skills { get; set; } = new();
 
+    public List<ProjectMilestone> Milestones { get; set; } = new();
+
     public void Apply(ProjectStarted e)
     {
         Id = e.ProjectId;
@@ -115,9 +117,30 @@ public class Project
 
     public void Apply(ProjectHoursSet e) => Hours = e.Hours;
 
+    public void Apply(ProjectMilestoneRecorded e)
+    {
+        Milestones.Add(new ProjectMilestone { Id = e.MilestoneId, On = e.On, Title = e.Title, Note = e.Note, MediaId = e.MediaId });
+        SortMilestones();
+    }
+
+    public void Apply(ProjectMilestoneRevised e)
+    {
+        var m = Milestones.FirstOrDefault(x => x.Id == e.MilestoneId);
+        if (m is null) return;
+        m.On = e.On;
+        m.Title = e.Title;
+        m.Note = e.Note;
+        m.MediaId = e.MediaId;
+        SortMilestones();
+    }
+
+    public void Apply(ProjectMilestoneRemoved e) => Milestones.RemoveAll(m => m.Id == e.MilestoneId);
+
     public void Apply(ProjectPublished _) => IsPublished = true;
 
     public void Apply(ProjectUnpublished _) => IsPublished = false;
 
     public void Apply(ProjectProminenceSet e) => Prominence = e.Prominence;
+
+    private void SortMilestones() => Milestones = [.. Milestones.OrderBy(m => m.On)];
 }
