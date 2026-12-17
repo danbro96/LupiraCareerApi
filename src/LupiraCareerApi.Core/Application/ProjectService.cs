@@ -4,6 +4,7 @@ using LupiraCareerApi.Core.Domain.Media;
 using LupiraCareerApi.Core.Domain.Projects;
 using LupiraCareerApi.Core.Domain.Projects.Events;
 using LupiraCareerApi.Core.Domain.Shared;
+using LupiraCareerApi.Core.Domain.Skills;
 using LupiraCareerApi.Core.Dtos;
 using LupiraCareerApi.Core.Mappers;
 using Marten;
@@ -124,6 +125,31 @@ public sealed class ProjectService(IDocumentSession session)
         return await AppendAsync(ownerId, id, new ProjectMilestoneRemoved(id, milestoneId), ct);
     }
 
+    public async Task<OpResult<ProjectSkillsResultDto>> SetSkillsAsync(Guid ownerId, Guid id, SetProjectSkillsRequest r, CancellationToken ct = default)
+    {
+        var p = await LoadOwnedAsync(ownerId, id, ct);
+        if (p is null) return OpResult<ProjectSkillsResultDto>.NotFound();
+        if (r.Skills.Select(e => e.SkillId).Distinct().Count() != r.Skills.Count)
+            return OpResult<ProjectSkillsResultDto>.Invalid("Each skill can be listed once.");
+        var skills = (await session.Query<Skill>().Where(s => s.OwnerPrincipalId == ownerId).ToListAsync(ct)).ToDictionary(s => s.Id);
+        if (r.Skills.Any(e => !skills.ContainsKey(e.SkillId))) return OpResult<ProjectSkillsResultDto>.Invalid(Ownership.NotYourSkill);
+        if (r.Skills.Any(e => e.Hours is int hours && (hours <= 0 || hours > p.Hours)))
+            return OpResult<ProjectSkillsResultDto>.Invalid(LinkHoursProblem);
+
+        var warnings = ProjectSkillWarnings.For(r.Skills, skills, p.Hours);
+        if (r.DryRun)
+        {
+            var preview = p.ToDto();
+            preview.Skills = [.. r.Skills.Select(e => new ProjectSkillLinkDto { SkillId = e.SkillId, Intensity = e.Intensity, Hours = e.Hours })];
+            return OpResult<ProjectSkillsResultDto>.Ok(new ProjectSkillsResultDto { Project = preview, Warnings = warnings, Saved = false });
+        }
+
+        foreach (var e in SkillLinkChanges(p, r.Skills)) session.Events.Append(id, e);
+        await session.SaveChangesAsync(ct);
+        var saved = await GetAsync(ownerId, id, ct);
+        return OpResult<ProjectSkillsResultDto>.Ok(new ProjectSkillsResultDto { Project = saved.Value!, Warnings = warnings, Saved = true });
+    }
+
     public Task<OpResult<ProjectDto>> DetachSkillAsync(Guid ownerId, Guid id, Guid skillId, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, new ProjectSkillDetached(id, skillId), ct);
 
@@ -143,6 +169,19 @@ public sealed class ProjectService(IDocumentSession session)
 
     public Task<OpResult<ProjectDto>> SetProminenceAsync(Guid ownerId, Guid id, Prominence prominence, CancellationToken ct = default) =>
         AppendAsync(ownerId, id, new ProjectProminenceSet(id, prominence), ct);
+
+    private static IEnumerable<object> SkillLinkChanges(Project p, IReadOnlyList<ProjectSkillEntryRequest> wanted)
+    {
+        foreach (var e in wanted)
+        {
+            var current = p.Skills.FirstOrDefault(l => l.SkillId == e.SkillId);
+            if (current is null) yield return new ProjectSkillAttached(p.Id, e.SkillId, null, e.Intensity, e.Hours);
+            else if (current.Intensity != e.Intensity || current.Hours != e.Hours) yield return new ProjectSkillLinkRevised(p.Id, e.SkillId, e.Intensity, e.Hours);
+        }
+
+        foreach (var l in p.Skills.Where(l => wanted.All(e => e.SkillId != l.SkillId)))
+            yield return new ProjectSkillDetached(p.Id, l.SkillId);
+    }
 
     private static string? BlankToNull(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 

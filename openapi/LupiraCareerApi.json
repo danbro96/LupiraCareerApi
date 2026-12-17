@@ -2307,6 +2307,82 @@
         ]
       }
     },
+    "/projects/{id}/skills": {
+      "put": {
+        "tags": [
+          "Projects"
+        ],
+        "operationId": "SetProjectSkills",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetProjectSkillsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectSkillsResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/projects/{id}/skills/{skillId}": {
       "put": {
         "tags": [
@@ -8443,6 +8519,30 @@
           null
         ]
       },
+      "ProjectSkillEntryRequest": {
+        "required": [
+          "skillId",
+          "intensity"
+        ],
+        "type": "object",
+        "properties": {
+          "skillId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intensity": {
+            "$ref": "#/components/schemas/Intensity"
+          },
+          "hours": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Estimated hours the skill was exercised on the project; never more than the project's own hours.",
+            "format": "int32"
+          }
+        }
+      },
       "ProjectSkillLinkDto": {
         "required": [
           "skillId",
@@ -8492,6 +8592,64 @@
             "format": "date"
           }
         }
+      },
+      "ProjectSkillsResultDto": {
+        "required": [
+          "project",
+          "warnings",
+          "saved"
+        ],
+        "type": "object",
+        "properties": {
+          "project": {
+            "$ref": "#/components/schemas/ProjectDto"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectSkillWarningDto"
+            }
+          },
+          "saved": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProjectSkillWarningDto": {
+        "required": [
+          "kind",
+          "skillId",
+          "relatedSkillId",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ProjectSkillWarningKind"
+          },
+          "skillId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "relatedSkillId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The linked child when a parent is linked next to it.",
+            "format": "uuid"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "ProjectSkillWarningKind": {
+        "enum": [
+          "ParentAndChildLinked",
+          "CoreUnderThirdOfProjectHours",
+          "HoursMissing"
+        ]
       },
       "ProjectStatus": {
         "enum": [
@@ -8824,6 +8982,25 @@
           },
           "motivation": {
             "type": "string"
+          }
+        }
+      },
+      "SetProjectSkillsRequest": {
+        "required": [
+          "skills"
+        ],
+        "type": "object",
+        "properties": {
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectSkillEntryRequest"
+            },
+            "description": "The project's whole skill list; skills left out are removed."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "Return the result and warnings without saving."
           }
         }
       },

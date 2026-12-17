@@ -200,6 +200,20 @@ public sealed class CareerTools
         (await projects.AttachSkillAsync((await user.GetAsync()).Id, projectId, skillId,
             new ProjectSkillLinkRequest { Intensity = intensity, Hours = hours, On = on })).Require();
 
+    [McpServerTool(Name = "set_project_skills", UseStructuredContent = true)]
+    [Description("Replace a project's whole skill list in one step: skills given are linked or revised, skills left " +
+        "out are removed. Link the most specific skill (Autodesk Inventor, not CAD): a parent skill's use is added up " +
+        "from its children. Intensity is Touched, Regular or Core; hours are estimates and can't exceed the project's " +
+        "hours, so set the project's hours with update_project first. Pass dryRun to see the result and warnings " +
+        "without saving. Warnings: ParentAndChildLinked (a parent is linked next to its own child or grandchild), " +
+        "CoreUnderThirdOfProjectHours, HoursMissing (a Core or Regular link without hours). A link does not change " +
+        "the skill's maturity.")]
+    public static async Task<ProjectSkillsResultDto> SetProjectSkills(
+        ProjectService projects, CurrentUser user,
+        [Description("The project id.")] Guid projectId,
+        SetProjectSkillsRequest request) =>
+        (await projects.SetSkillsAsync((await user.GetAsync()).Id, projectId, request)).Require();
+
     [McpServerTool(Name = "detach_project_skill", UseStructuredContent = true)]
     [Description("Remove a skill link from a project.")]
     public static async Task<ProjectDto> DetachProjectSkill(

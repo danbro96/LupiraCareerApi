@@ -207,6 +207,26 @@ public class McpProjectToolsTests(CareerApiTestFactory f) : IntegrationTest(f)
         Assert.Empty(removed.Milestones);
     }
 
+    [Fact]
+    public async Task Set_project_skills_replaces_the_link_set()
+    {
+        var api = Factory.ApiClient(User);
+        var project = await CreateProjectAsync(api);
+        var skill = await RegisterSkillAsync(api);
+
+        var got = await CallAsync(api, project.Id, "set_project_skills", new()
+        {
+            ["projectId"] = project.Id,
+            ["request"] = new Dictionary<string, object?>
+            {
+                ["skills"] = new[] { new Dictionary<string, object?> { ["skillId"] = skill.Id, ["intensity"] = "Core", ["hours"] = 20 } },
+            },
+        });
+
+        var link = Assert.Single(got.Skills);
+        Assert.Equal((skill.Id, Intensity.Core, 20), (link.SkillId, link.Intensity, link.Hours));
+    }
+
     private async Task<ProjectDto> CallAsync(HttpClient api, Guid projectId, string tool, Dictionary<string, object?> args)
     {
         await using var mcp = await ConnectMcpAsync(User);
